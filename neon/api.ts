@@ -55,7 +55,7 @@ function getRealtime() {
   return cachedRealtime;
 }
 
-// 4. Server-side HMAC-SHA256 Session Auth & RBAC
+// 4. Server-side Multi-User Auth (Lakebase Postgres `hris_user_accounts`) & HMAC-SHA256 Session
 type HrisRole = 'hr_admin' | 'manager' | 'employee';
 
 interface SessionClaims {
@@ -65,58 +65,33 @@ interface SessionClaims {
   role: HrisRole;
   fullName: string;
   position: string;
+  email: string;
   iat: number;
   exp: number;
 }
 
-interface AuthAccount {
-  employeeId: string;
-  companyId: string;
-  branchId: string;
+interface DbUserAccount {
+  employee_id: string;
+  company_id: string;
+  branch_id: string;
   email: string;
-  role: HrisRole;
-  fullName: string;
+  full_name: string;
   position: string;
-  pinHash: string;
+  role: HrisRole;
+  pin_hash: string;
+  active: boolean;
 }
 
-function hashPin(pin: string, salt: string): string {
-  return crypto.scryptSync(pin, salt, 32).toString('hex');
+const PIN_SALT = 'h-one-hris-id-2026';
+function hashPin(pin: string): string {
+  return crypto.scryptSync(pin, PIN_SALT, 32).toString('hex');
 }
 
-const DEMO_SALT = 'h-one-hris-id-2026';
-const AUTH_ACCOUNTS: AuthAccount[] = [
-  {
-    employeeId: 'emp-hr',
-    companyId: 'comp-h-one-01',
-    branchId: 'br-ho',
-    email: 'larasati.wibowo@hone-demo.id',
-    role: 'hr_admin',
-    fullName: 'Larasati Wibowo',
-    position: 'Head of HR & People',
-    pinHash: hashPin(process.env.DEMO_PIN_HR || '1111', DEMO_SALT),
-  },
-  {
-    employeeId: 'emp-mgr',
-    companyId: 'comp-h-one-01',
-    branchId: 'br-kmg',
-    email: 'hendra.kusuma@hone-demo.id',
-    role: 'manager',
-    fullName: 'Hendra Kusuma',
-    position: 'Store Manager Kemang',
-    pinHash: hashPin(process.env.DEMO_PIN_MANAGER || '2222', DEMO_SALT),
-  },
-  {
-    employeeId: 'emp-staff',
-    companyId: 'comp-h-one-01',
-    branchId: 'br-kmg',
-    email: 'bima.nugroho@hone-demo.id',
-    role: 'employee',
-    fullName: 'Bima Nugroho',
-    position: 'Senior Barista (ESS)',
-    pinHash: hashPin(process.env.DEMO_PIN_EMPLOYEE || '3333', DEMO_SALT),
-  },
-];
+const ROLE_DEFAULT_EMAIL: Record<HrisRole, string> = {
+  hr_admin: 'larasati.wibowo@hone-demo.id',
+  manager: 'hendra.kusuma@hone-demo.id',
+  employee: 'bima.nugroho@hone-demo.id',
+};
 
 function getSessionSecret(): string {
   const secret =
@@ -154,7 +129,7 @@ function verifySessionToken(token: string): SessionClaims | null {
   }
 }
 
-// Simple per-instance sliding window rate limiter (defensive against brute-force / AI abuse)
+// Per-instance sliding window rate limiter
 const rateBuckets = new Map<string, number[]>();
 function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
   const now = Date.now();
@@ -252,6 +227,7 @@ app.get('/', (c) =>
     branch: process.env.NEON_BRANCH ?? 'main',
     status: 'ok',
     authRequired: true,
+    multiUserPostgresAuth: true,
   })
 );
 
@@ -278,11 +254,11 @@ app.get('/api/health', async (c) => {
 });
 
 // ============================================================================
-// Authentication Endpoints (PIN + Signed Session Token)
+// Multi-User Authentication Endpoints (Lakebase Postgres `hris_user_accounts`)
 // ============================================================================
 app.post('/api/auth/login', async (c) => {
   const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (!checkRateLimit(`login:${ip}`, 20, 5 * 60 * 1000)) {
+  if (!checkRateLimit(`login:${ip}`, 25, 5 * 60 * 1000)) {
     return c.json({ ok: false, error: 'Terlalu banyak percobaan login. Coba lagi 5 menit kemudian.' }, 429);
   }
 
@@ -295,27 +271,47 @@ app.post('/api/auth/login', async (c) => {
     return c.json({ ok: false, error: 'PIN minimal 4 digit wajib diisi.' }, 400);
   }
 
-  const account = AUTH_ACCOUNTS.find((a) =>
-    body.email ? a.email.toLowerCase() === body.email.toLowerCase() : a.role === body.role
-  );
-  if (!account) {
-    return c.json({ ok: false, error: 'Akun tidak ditemukan.' }, 401);
+  const lookupEmail = body.email
+    ? cleanText(body.email, 160).toLowerCase()
+    : body.role && ROLE_DEFAULT_EMAIL[body.role]
+    ? ROLE_DEFAULT_EMAIL[body.role]
+    : '';
+
+  if (!lookupEmail) {
+    return c.json({ ok: false, error: 'Email atau peran wajib dipilih.' }, 400);
   }
 
-  const providedHash = Buffer.from(hashPin(pin, DEMO_SALT), 'hex');
-  const storedHash = Buffer.from(account.pinHash, 'hex');
+  const { rows } = await pool.query<DbUserAccount>(
+    `SELECT employee_id, company_id, branch_id, email, full_name, position, role, pin_hash, active
+     FROM hris_user_accounts
+     WHERE LOWER(email) = $1
+     LIMIT 1`,
+    [lookupEmail]
+  );
+
+  const account = rows[0];
+  if (!account) {
+    return c.json({ ok: false, error: 'Akun email tidak terdaftar di database HRIS.' }, 401);
+  }
+  if (!account.active) {
+    return c.json({ ok: false, error: 'Akun kerja Anda telah dinonaktifkan (Exit / Revoked).' }, 403);
+  }
+
+  const providedHash = Buffer.from(hashPin(pin), 'hex');
+  const storedHash = Buffer.from(account.pin_hash, 'hex');
   if (providedHash.length !== storedHash.length || !crypto.timingSafeEqual(providedHash, storedHash)) {
-    return c.json({ ok: false, error: 'PIN salah. Periksa kembali kredensial peran Anda.' }, 401);
+    return c.json({ ok: false, error: 'PIN salah. Periksa kembali kredensial akun Anda.' }, 401);
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
   const claims: SessionClaims = {
-    sub: account.employeeId,
-    companyId: account.companyId,
-    branchId: account.branchId,
+    sub: account.employee_id,
+    companyId: account.company_id,
+    branchId: account.branch_id,
     role: account.role,
-    fullName: account.fullName,
+    fullName: account.full_name,
     position: account.position,
+    email: account.email,
     iat: nowSec,
     exp: nowSec + 8 * 3600,
   };
@@ -332,6 +328,7 @@ app.post('/api/auth/login', async (c) => {
       role: claims.role,
       fullName: claims.fullName,
       position: claims.position,
+      email: claims.email,
     },
   });
 });
@@ -347,7 +344,138 @@ app.get('/api/auth/me', requireAuth, (c) => {
       role: s.role,
       fullName: s.fullName,
       position: s.position,
+      email: s.email,
     },
+  });
+});
+
+app.post('/api/auth/provision-employee', requireAuth, requireRoles('hr_admin'), async (c) => {
+  const session = c.get('session');
+  const body = await c.req
+    .json<{
+      employeeId?: string;
+      branchId?: string;
+      email?: string;
+      fullName?: string;
+      position?: string;
+      role?: HrisRole;
+      pin?: string;
+      active?: boolean;
+    }>()
+    .catch(() => null);
+
+  if (!body || !body.employeeId || !SAFE_ID_REGEX.test(body.employeeId) || !body.email) {
+    return c.json({ ok: false, error: 'employeeId dan email wajib valid.' }, 400);
+  }
+
+  const role: HrisRole = ['hr_admin', 'manager', 'employee'].includes(String(body.role))
+    ? (body.role as HrisRole)
+    : 'employee';
+  const pin = cleanText(body.pin, 16, '0000');
+  if (pin.length < 4) {
+    return c.json({ ok: false, error: 'PIN minimal 4 digit.' }, 400);
+  }
+
+  const { rows } = await pool.query(
+    `INSERT INTO hris_user_accounts (
+      employee_id, company_id, branch_id, email, full_name, position, role, pin_hash, active
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+    ON CONFLICT (employee_id) DO UPDATE SET
+      branch_id = EXCLUDED.branch_id,
+      email = EXCLUDED.email,
+      full_name = EXCLUDED.full_name,
+      position = EXCLUDED.position,
+      role = EXCLUDED.role,
+      active = EXCLUDED.active,
+      updated_at = NOW()
+    RETURNING employee_id, email, role, active`,
+    [
+      body.employeeId,
+      session.companyId,
+      body.branchId && SAFE_ID_REGEX.test(body.branchId) ? body.branchId : session.branchId,
+      cleanText(body.email, 160).toLowerCase(),
+      cleanText(body.fullName, 120, 'Karyawan'),
+      cleanText(body.position, 120, 'Staf'),
+      role,
+      hashPin(pin),
+      body.active !== false,
+    ]
+  );
+
+  return c.json({ ok: true, account: rows[0] }, 201);
+});
+
+app.post('/api/auth/revoke-employee', requireAuth, requireRoles('hr_admin'), async (c) => {
+  const session = c.get('session');
+  const body = await c.req.json<{ employeeId?: string }>().catch(() => null);
+  if (!body?.employeeId || !SAFE_ID_REGEX.test(body.employeeId)) {
+    return c.json({ ok: false, error: 'employeeId tidak valid.' }, 400);
+  }
+  await pool.query(
+    `UPDATE hris_user_accounts SET active = FALSE, updated_at = NOW()
+     WHERE employee_id = $1 AND company_id = $2`,
+    [body.employeeId, session.companyId]
+  );
+  return c.json({ ok: true, revoked: body.employeeId });
+});
+
+// ============================================================================
+// Multi-Device Workspace Cloud Sync (Lakebase Postgres JSONB Snapshot)
+// ============================================================================
+app.get('/api/workspace/sync', requireAuth, async (c) => {
+  const session = c.get('session');
+  const { rows } = await pool.query<{ version: number; payload: Record<string, unknown>; updated_at: string; updated_by: string | null }>(
+    `SELECT version, payload, updated_at, updated_by
+     FROM hris_workspace_snapshots
+     WHERE company_id = $1
+     LIMIT 1`,
+    [session.companyId]
+  );
+  if (rows.length === 0) {
+    return c.json({ ok: true, hasSnapshot: false, version: 0, payload: null });
+  }
+  return c.json({
+    ok: true,
+    hasSnapshot: true,
+    version: rows[0].version,
+    updatedAt: rows[0].updated_at,
+    updatedBy: rows[0].updated_by,
+    payload: rows[0].payload,
+  });
+});
+
+app.post('/api/workspace/sync', requireAuth, async (c) => {
+  const session = c.get('session');
+  const rawText = await c.req.text();
+  if (rawText.length > 2 * 1024 * 1024) {
+    return c.json({ ok: false, error: 'Payload sinkronisasi melebihi batas 2 MB.' }, 413);
+  }
+  let parsed: { payload?: Record<string, unknown> };
+  try {
+    parsed = JSON.parse(rawText) as { payload?: Record<string, unknown> };
+  } catch {
+    return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+  }
+  if (!parsed?.payload || typeof parsed.payload !== 'object') {
+    return c.json({ ok: false, error: 'Field payload wajib berupa objek.' }, 400);
+  }
+
+  const { rows } = await pool.query<{ version: number; updated_at: string }>(
+    `INSERT INTO hris_workspace_snapshots (company_id, version, payload, updated_by, updated_at)
+     VALUES ($1, 1, $2::jsonb, $3, NOW())
+     ON CONFLICT (company_id) DO UPDATE SET
+       version = hris_workspace_snapshots.version + 1,
+       payload = EXCLUDED.payload,
+       updated_by = EXCLUDED.updated_by,
+       updated_at = NOW()
+     RETURNING version, updated_at`,
+    [session.companyId, JSON.stringify(parsed.payload), session.fullName]
+  );
+
+  return c.json({
+    ok: true,
+    version: rows[0]?.version ?? 1,
+    updatedAt: rows[0]?.updated_at,
   });
 });
 
@@ -563,7 +691,7 @@ app.post('/api/audit-logs', requireAuth, async (c) => {
     [
       id,
       session.companyId,
-      session.fullName, // Enforce server-verified actor identity (anti-spoofing)
+      session.fullName,
       session.role,
       cleanText(p.module, 48, 'Core'),
       cleanText(p.action, 64, 'EVENT'),
@@ -707,7 +835,7 @@ app.post('/api/storage/document', requireAuth, async (c) => {
   const presignedUrl = await getSignedUrl(
     s3,
     new GetObjectCommand({ Bucket: BUCKET_NAME, Key: objectKey }),
-    { expiresIn: 900 } // 15 minutes short-lived URL per UU PDP
+    { expiresIn: 900 }
   );
 
   return c.json({
@@ -733,7 +861,7 @@ app.get('/api/storage/list', requireAuth, requireRoles('hr_admin'), async (c) =>
 });
 
 // ============================================================================
-// Neon AI Gateway: Live Model Catalog & AI People Analytics Advisor (HR & Manager Only)
+// Neon AI Gateway: Live Model Catalog & People Analytics Advisor
 // ============================================================================
 app.get('/api/ai/models', requireAuth, requireRoles('hr_admin', 'manager'), async (c) => {
   const baseUrl = process.env.NEON_AI_GATEWAY_BASE_URL;

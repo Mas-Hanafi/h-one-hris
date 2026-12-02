@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { isNeonHrisConfigured, loginWithNeonApi, setNeonAuthToken } from '../lib/neonClient';
+import { pullCloudWorkspaceIntoDexie } from '../services/cloudSync';
 import type { HrisRole } from '../types/hris';
 
 export interface ActiveSession {
@@ -8,6 +9,7 @@ export interface ActiveSession {
   fullName: string;
   position: string;
   branchId: string;
+  email?: string;
   authMode: 'server_verified' | 'offline_pin';
 }
 
@@ -81,8 +83,9 @@ function saveStoredSession(session: ActiveSession | null, token: string | null):
 
 interface AuthState {
   session: ActiveSession | null;
-  activeBranchFilter: string; // 'all' or branchId
+  activeBranchFilter: string;
   loginWithPin: (role: HrisRole, pin: string) => Promise<{ ok: boolean; error?: string }>;
+  loginWithEmailPin: (email: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   setActiveBranchFilter: (branchId: string) => void;
 }
@@ -95,9 +98,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   loginWithPin: async (role, pin) => {
     const cleanPin = pin.trim();
-    if (!cleanPin) {
-      return { ok: false, error: 'Masukkan PIN peran terlebih dahulu.' };
-    }
+    if (!cleanPin) return { ok: false, error: 'Masukkan PIN peran terlebih dahulu.' };
 
     if (isNeonHrisConfigured) {
       try {
@@ -109,9 +110,11 @@ export const useAuthStore = create<AuthState>((set) => ({
             fullName: res.session.fullName,
             position: res.session.position,
             branchId: res.session.branchId,
+            email: res.session.email,
             authMode: 'server_verified',
           };
           saveStoredSession(nextSession, res.token);
+          await pullCloudWorkspaceIntoDexie().catch(() => undefined);
           set({
             session: nextSession,
             activeBranchFilter: nextSession.role === 'manager' ? nextSession.branchId : 'all',
@@ -120,7 +123,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         }
         return { ok: false, error: res.error || 'PIN tidak valid.' };
       } catch {
-        // Offline PWA fallback: verify PIN locally only if network is unreachable
         const fallbackAcc = DEMO_ACCOUNTS[role];
         if (cleanPin !== fallbackAcc.demoPin) {
           return { ok: false, error: 'PIN salah (mode offline).' };
@@ -131,6 +133,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           fullName: fallbackAcc.fullName,
           position: fallbackAcc.position,
           branchId: fallbackAcc.branchId,
+          email: fallbackAcc.email,
           authMode: 'offline_pin',
         };
         saveStoredSession(offlineSession, null);
@@ -142,17 +145,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
     }
 
-    // Local-only mode (no Neon API configured)
     const acc = DEMO_ACCOUNTS[role];
-    if (cleanPin !== acc.demoPin) {
-      return { ok: false, error: 'PIN salah.' };
-    }
+    if (cleanPin !== acc.demoPin) return { ok: false, error: 'PIN salah.' };
     const localSession: ActiveSession = {
       employeeId: acc.employeeId,
       role: acc.role,
       fullName: acc.fullName,
       position: acc.position,
       branchId: acc.branchId,
+      email: acc.email,
       authMode: 'offline_pin',
     };
     saveStoredSession(localSession, null);
@@ -161,6 +162,44 @@ export const useAuthStore = create<AuthState>((set) => ({
       activeBranchFilter: role === 'manager' ? acc.branchId : 'all',
     });
     return { ok: true };
+  },
+
+  loginWithEmailPin: async (email, pin) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPin = pin.trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { ok: false, error: 'Masukkan email kerja karyawan yang valid.' };
+    }
+    if (cleanPin.length < 4) {
+      return { ok: false, error: 'PIN minimal 4 digit.' };
+    }
+    if (!isNeonHrisConfigured) {
+      return { ok: false, error: 'Login email multi-user membutuhkan koneksi Neon Cloud.' };
+    }
+    try {
+      const res = await loginWithNeonApi({ email: cleanEmail, pin: cleanPin });
+      if (res.ok && res.token && res.session) {
+        const nextSession: ActiveSession = {
+          employeeId: res.session.employeeId,
+          role: res.session.role,
+          fullName: res.session.fullName,
+          position: res.session.position,
+          branchId: res.session.branchId,
+          email: res.session.email,
+          authMode: 'server_verified',
+        };
+        saveStoredSession(nextSession, res.token);
+        await pullCloudWorkspaceIntoDexie().catch(() => undefined);
+        set({
+          session: nextSession,
+          activeBranchFilter: nextSession.role === 'manager' ? nextSession.branchId : 'all',
+        });
+        return { ok: true };
+      }
+      return { ok: false, error: res.error || 'Email atau PIN salah.' };
+    } catch {
+      return { ok: false, error: 'Gagal menghubungi server autentikasi Neon.' };
+    }
   },
 
   logout: () => {

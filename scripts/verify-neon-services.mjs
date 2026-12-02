@@ -78,6 +78,24 @@ async function main() {
   console.log(`[SEC 5] SVG upload rejection -> HTTP ${svgUpload.status} (expected 415)`);
   if (svgUpload.status !== 415) throw new Error(`Expected 415 for SVG upload, got ${svgUpload.status}`);
 
+  // Multi-user per-employee Postgres login verification (Teguh Prakoso, PIN 5555)
+  const teguhRes = await fetch(`${API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'teguh.prakoso@hone-demo.id', pin: '5555' }),
+  });
+  const teguhJson = await teguhRes.json();
+  console.log(`[AUTH] Multi-user Postgres login (teguh.prakoso@hone-demo.id) -> HTTP ${teguhRes.status}, employee=${teguhJson.session?.fullName}`);
+  if (!teguhRes.ok || teguhJson.session?.employeeId !== 'emp-chef') {
+    throw new Error(`Multi-user Postgres login failed: ${JSON.stringify(teguhJson)}`);
+  }
+
+  // Workspace Cloud Sync verification
+  const syncGet = await fetch(`${API_URL}/api/workspace/sync`, { headers: hrHeaders });
+  const syncJson = await syncGet.json();
+  console.log(`[SYNC] Workspace Cloud Sync GET -> HTTP ${syncGet.status}, ok=${syncJson.ok}, hasSnapshot=${syncJson.hasSnapshot}`);
+  if (!syncGet.ok || !syncJson.ok) throw new Error('Workspace sync endpoint failed');
+
   // 1. Neon Functions (/api/health)
   const health = await goodCors.json();
   console.log(`\n[1/5] Neon Functions (hrisapi /api/health): HTTP ${goodCors.status} ->`, JSON.stringify(health));

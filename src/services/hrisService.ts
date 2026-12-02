@@ -1,6 +1,13 @@
 import { db } from '../db/dexie';
 import { addDaysYmd, generateId, todayYmd } from '../lib/format';
-import { syncAuditLogToNeon, syncLeaveToNeon, syncPayrollRunToNeon } from '../lib/neonClient';
+import {
+  provisionEmployeeAccountInNeon,
+  revokeEmployeeAccountInNeon,
+  syncAuditLogToNeon,
+  syncLeaveToNeon,
+  syncPayrollRunToNeon,
+} from '../lib/neonClient';
+import { scheduleCloudWorkspaceSync } from './cloudSync';
 import {
   calculateEmployeePayrollItem,
   calculateOffboardingPay,
@@ -42,6 +49,7 @@ export async function writeAuditLog(params: {
   };
   await db.auditLogs.put(entry);
   void syncAuditLogToNeon(entry as unknown as Record<string, unknown>);
+  scheduleCloudWorkspaceSync();
 }
 
 /**
@@ -156,6 +164,17 @@ export async function hireCandidateToOnboarding(params: {
     createdAt: nowIso,
   });
 
+  void provisionEmployeeAccountInNeon({
+    employeeId: newEmp.id,
+    branchId: newEmp.branchId,
+    email: newEmp.email,
+    fullName: newEmp.fullName,
+    position: newEmp.position,
+    role: newEmp.role,
+    pin: '1234',
+    active: true,
+  });
+
   await writeAuditLog({
     companyId: latestCand.companyId,
     actorName: params.actorName,
@@ -163,7 +182,7 @@ export async function hireCandidateToOnboarding(params: {
     module: 'Rekrutmen',
     action: 'HIRE_TO_ONBOARDING',
     targetName: newEmp.fullName,
-    detail: `Kandidat ${newEmp.fullName} (${newEmp.employeeCode}) resmi di-Hire ke posisi ${newEmp.position} dan masuk checklist Onboarding.`,
+    detail: `Kandidat ${newEmp.fullName} (${newEmp.employeeCode}) resmi di-Hire ke posisi ${newEmp.position}, akun login Postgres dibuat (PIN awal 1234).`,
   });
 
   return newEmp;
@@ -337,6 +356,7 @@ export async function submitLeaveRequest(params: {
 
   await db.leaveRequests.put(record);
   void syncLeaveToNeon(record as unknown as Record<string, unknown>);
+  scheduleCloudWorkspaceSync();
 }
 
 export async function reviewLeaveRequest(params: {
@@ -472,6 +492,7 @@ export async function submitOvertimeRequest(params: {
     status: 'pending',
     createdAt: new Date().toISOString(),
   });
+  scheduleCloudWorkspaceSync();
 }
 
 export async function reviewOvertimeRequest(params: {
@@ -941,6 +962,7 @@ export async function updateOffboardingChecklist(params: {
       annualLeaveBalance: 0,
       exitDate: next.lastWorkingDate,
     });
+    void revokeEmployeeAccountInNeon(next.employeeId);
     if (emp) {
       if (next.remainingLeaveDays > 0) {
         await db.leaveLedger.put({

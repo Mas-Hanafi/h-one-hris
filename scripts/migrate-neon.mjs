@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import pg from 'pg';
+import crypto from 'node:crypto';
 
 dotenv.config({ path: '.env.local', override: false });
 
@@ -10,6 +11,11 @@ if (!connectionString) {
 }
 
 const client = new pg.Client({ connectionString });
+
+const PIN_SALT = 'h-one-hris-id-2026';
+function hashPin(pin) {
+  return crypto.scryptSync(pin, PIN_SALT, 32).toString('hex');
+}
 
 const MIGRATION_SQL = `
 CREATE TABLE IF NOT EXISTS hris_attendance_logs (
@@ -85,18 +91,136 @@ CREATE TABLE IF NOT EXISTS hris_audit_logs (
   detail TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Multi-user per-employee authentication accounts (scrypt hashed PINs)
+CREATE TABLE IF NOT EXISTS hris_user_accounts (
+  employee_id TEXT PRIMARY KEY,
+  company_id TEXT NOT NULL,
+  branch_id TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  position TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('hr_admin', 'manager', 'employee')),
+  pin_hash TEXT NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_hris_users_email ON hris_user_accounts (LOWER(email));
+
+-- Multi-tenant cross-device workspace sync snapshot (JSONB)
+CREATE TABLE IF NOT EXISTS hris_workspace_snapshots (
+  company_id TEXT PRIMARY KEY,
+  version INT NOT NULL DEFAULT 1,
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_by TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
+
+const DEFAULT_ACCOUNTS = [
+  {
+    employee_id: 'emp-hr',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-ho',
+    email: 'larasati.wibowo@hone-demo.id',
+    full_name: 'Larasati Wibowo',
+    position: 'Head of HR & People',
+    role: 'hr_admin',
+    pin: process.env.DEMO_PIN_HR || '1111',
+  },
+  {
+    employee_id: 'emp-mgr',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-kmg',
+    email: 'hendra.kusuma@hone-demo.id',
+    full_name: 'Hendra Kusuma',
+    position: 'Store Manager Kemang',
+    role: 'manager',
+    pin: process.env.DEMO_PIN_MANAGER || '2222',
+  },
+  {
+    employee_id: 'emp-staff',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-kmg',
+    email: 'bima.nugroho@hone-demo.id',
+    full_name: 'Bima Nugroho',
+    position: 'Senior Barista (ESS)',
+    role: 'employee',
+    pin: process.env.DEMO_PIN_EMPLOYEE || '3333',
+  },
+  {
+    employee_id: 'emp-onboard',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-kmg',
+    email: 'citra.permata@hone-demo.id',
+    full_name: 'Citra Permata',
+    position: 'Staf Kasir & Service',
+    role: 'employee',
+    pin: '4444',
+  },
+  {
+    employee_id: 'emp-chef',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-kmg',
+    email: 'teguh.prakoso@hone-demo.id',
+    full_name: 'Teguh Prakoso',
+    position: 'Head Chef',
+    role: 'employee',
+    pin: '5555',
+  },
+  {
+    employee_id: 'emp-scbd',
+    company_id: 'comp-h-one-01',
+    branch_id: 'br-scb',
+    email: 'nirmala.sari@hone-demo.id',
+    full_name: 'Nirmala Sari',
+    position: 'Barista Express SCBD',
+    role: 'employee',
+    pin: '6666',
+  },
+];
 
 async function main() {
   await client.connect();
   try {
     await client.query(MIGRATION_SQL);
+
+    for (const acc of DEFAULT_ACCOUNTS) {
+      await client.query(
+        `INSERT INTO hris_user_accounts (
+          employee_id, company_id, branch_id, email, full_name, position, role, pin_hash, active
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,TRUE)
+        ON CONFLICT (employee_id) DO UPDATE SET
+          email = EXCLUDED.email,
+          full_name = EXCLUDED.full_name,
+          position = EXCLUDED.position,
+          role = EXCLUDED.role,
+          pin_hash = EXCLUDED.pin_hash,
+          updated_at = NOW()`,
+        [
+          acc.employee_id,
+          acc.company_id,
+          acc.branch_id,
+          acc.email.toLowerCase(),
+          acc.full_name,
+          acc.position,
+          acc.role,
+          hashPin(acc.pin),
+        ]
+      );
+    }
+
     const { rows } = await client.query(`
       SELECT tablename FROM pg_tables
       WHERE schemaname = 'public' AND tablename LIKE 'hris_%'
       ORDER BY tablename
     `);
-    console.log('H One HRIS Lakebase Postgres migration complete. Tables:', rows.map((r) => r.tablename).join(', '));
+    const { rows: users } = await client.query('SELECT COUNT(*)::int AS cnt FROM hris_user_accounts');
+    console.log('H One HRIS Lakebase Postgres migration complete.');
+    console.log('Tables:', rows.map((r) => r.tablename).join(', '));
+    console.log('Seeded user accounts:', users[0]?.cnt);
   } finally {
     await client.end();
   }

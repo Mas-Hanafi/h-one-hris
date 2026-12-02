@@ -75,11 +75,13 @@ export interface NeonLoginResult {
     role: HrisRole;
     fullName: string;
     position: string;
+    email?: string;
   };
 }
 
 export async function loginWithNeonApi(params: {
-  role: HrisRole;
+  role?: HrisRole;
+  email?: string;
   pin: string;
 }): Promise<NeonLoginResult> {
   if (!isNeonHrisConfigured) {
@@ -91,6 +93,70 @@ export async function loginWithNeonApi(params: {
     body: JSON.stringify(params),
   });
   return res.json();
+}
+
+export async function provisionEmployeeAccountInNeon(params: {
+  employeeId: string;
+  branchId: string;
+  email: string;
+  fullName: string;
+  position: string;
+  role: HrisRole;
+  pin?: string;
+  active?: boolean;
+}): Promise<void> {
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
+  await fetch(`${NEON_HRIS_API_URL}/api/auth/provision-employee`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(params),
+  }).catch(() => undefined);
+}
+
+export async function revokeEmployeeAccountInNeon(employeeId: string): Promise<void> {
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
+  await fetch(`${NEON_HRIS_API_URL}/api/auth/revoke-employee`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ employeeId }),
+  }).catch(() => undefined);
+}
+
+export async function pullWorkspaceSnapshotFromNeon(): Promise<{
+  ok: boolean;
+  hasSnapshot?: boolean;
+  version?: number;
+  updatedAt?: string;
+  updatedBy?: string | null;
+  payload?: Record<string, unknown[]> | null;
+} | null> {
+  if (!isNeonHrisConfigured || !activeAuthToken) return null;
+  try {
+    const res = await fetch(`${NEON_HRIS_API_URL}/api/workspace/sync`, {
+      headers: authHeaders(),
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function pushWorkspaceSnapshotToNeon(
+  payload: Record<string, unknown[]>
+): Promise<{ ok: boolean; version?: number; updatedAt?: string } | null> {
+  if (!isNeonHrisConfigured || !activeAuthToken) return null;
+  try {
+    const res = await fetch(`${NEON_HRIS_API_URL}/api/workspace/sync`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ payload }),
+    });
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
 }
 
 export async function checkHrisNeonHealth(): Promise<HrisNeonHealth> {
