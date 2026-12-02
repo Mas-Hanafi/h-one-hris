@@ -1,25 +1,85 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CheckCircle2, Circle, FileSignature, MailCheck, ShieldPlus, Printer, Sparkles } from 'lucide-react';
+import {
+  CheckCircle2,
+  Circle,
+  FileSignature,
+  MailCheck,
+  ShieldPlus,
+  Printer,
+  Sparkles,
+  UserCheck,
+  AlertTriangle,
+} from 'lucide-react';
 import { db } from '../db/dexie';
 import { useAuthStore } from '../store/useAuthStore';
-import { updateOnboardingStep } from '../services/hrisService';
+import { updateEmployeeOnboardingProfile, updateOnboardingStep } from '../services/hrisService';
 import { printContractPdf } from '../services/payrollEngine';
+import type { Employee, PtkpStatus } from '../types/hris';
 
 export const OnboardingPage: React.FC = () => {
   const session = useAuthStore((s) => s.session)!;
+  const activeBranchFilter = useAuthStore((s) => s.activeBranchFilter);
 
   const company = useLiveQuery(async () => (await db.companies.toArray())[0], []);
   const branches = useLiveQuery(() => db.branches.toArray(), []) ?? [];
   const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
   const checklists = useLiveQuery(() => db.onboardingChecklists.orderBy('createdAt').reverse().toArray(), []) ?? [];
 
-  const visibleChecklists =
-    session.role === 'employee'
-      ? checklists.filter((c) => c.employeeId === session.employeeId)
-      : checklists;
+  const [editingEmpId, setEditingEmpId] = useState<string | null>(null);
+  const [nik, setNik] = useState('');
+  const [npwp, setNpwp] = useState('');
+  const [bankName, setBankName] = useState('BCA');
+  const [bankAccount, setBankAccount] = useState('');
+  const [ptkp, setPtkp] = useState<PtkpStatus>('TK/0');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const empMap = new Map(employees.map((e) => [e.id, e]));
+
+  const visibleChecklists = checklists.filter((c) => {
+    const emp = empMap.get(c.employeeId);
+    if (!emp) return false;
+    if (session.role === 'employee') return c.employeeId === session.employeeId;
+    if (session.role === 'manager') return emp.branchId === session.branchId;
+    if (activeBranchFilter !== 'all') return emp.branchId === activeBranchFilter;
+    return true;
+  });
 
   const canEdit = session.role === 'hr_admin';
+
+  const openProfileForm = (emp: Employee) => {
+    setEditingEmpId(emp.id);
+    setNik(emp.nik === 'BELUM DIISI' ? '' : emp.nik);
+    setNpwp(emp.npwp === 'BELUM DIISI' ? '' : emp.npwp);
+    setBankName(emp.bankName || 'BCA');
+    setBankAccount(emp.bankAccount === 'BELUM DIISI' ? '' : emp.bankAccount);
+    setPtkp(emp.ptkp);
+    setFeedback(null);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingEmpId) return;
+    try {
+      await updateEmployeeOnboardingProfile({
+        employeeId: editingEmpId,
+        nik,
+        npwp,
+        bankName,
+        bankAccount,
+        ptkp,
+        actorName: session.fullName,
+        actorRole: session.role,
+      });
+      setEditingEmpId(null);
+      setFeedback({ type: 'ok', text: 'Data identitas (NIK 16 digit, NPWP, Bank & PTKP) berhasil diverifikasi.' });
+    } catch (err) {
+      setFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan data identitas.',
+      });
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -31,24 +91,38 @@ export const OnboardingPage: React.FC = () => {
           Kontrak, Akun Kerja, dan BPJS Disiapkan Otomatis
         </h2>
         <p className="text-xs text-[#9E9BC7]">
-          Lengkapi 3 pilar onboarding di bawah — begitu ketiganya aktif, sistem otomatis memberi saldo cuti 12 hari dan mengaktifkan karyawan di HRIS Core.
+          Lengkapi verifikasi identitas (NIK/NPWP/Rekening) dan 3 pilar onboarding — begitu ketiganya aktif, sistem mengalokasikan saldo cuti tahunan 12 hari (kebijakan perusahaan) dan mengaktifkan karyawan di HRIS Core.
         </p>
       </div>
 
+      {feedback && (
+        <div
+          className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
+            feedback.type === 'ok'
+              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
+              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+          }`}
+        >
+          {feedback.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
       {visibleChecklists.length === 0 ? (
         <div className="p-10 rounded-2xl bg-[#15132B] border border-[#272350] text-center text-xs text-[#9E9BC7]">
-          Tidak ada proses onboarding aktif untuk peran Anda saat ini.
+          Tidak ada proses onboarding aktif dalam cakupan peran Anda saat ini.
         </div>
       ) : (
         <div className="space-y-4">
           {visibleChecklists.map((cl) => {
-            const emp = employees.find((e) => e.id === cl.employeeId);
+            const emp = empMap.get(cl.employeeId);
             if (!emp) return null;
             const branch = branches.find((b) => b.id === emp.branchId);
             const bpjsDone = cl.bpjsKesRegistered && cl.bpjsTkRegistered;
             const completedSteps =
               (cl.contractSigned ? 1 : 0) + (cl.workAccountCreated ? 1 : 0) + (bpjsDone ? 1 : 0);
             const pct = Math.round((completedSteps / 3) * 100);
+            const needsPii = !emp.profileCompleted || emp.nik === 'BELUM DIISI' || emp.bankAccount === 'BELUM DIISI';
 
             return (
               <div
@@ -61,7 +135,7 @@ export const OnboardingPage: React.FC = () => {
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-xs text-[#7C72FF] font-bold">{emp.employeeCode}</span>
                       <span className="font-extrabold text-base text-white">{emp.fullName}</span>
                       <span
@@ -73,22 +147,107 @@ export const OnboardingPage: React.FC = () => {
                       >
                         {pct === 100 ? 'Siap Bekerja (Aktif)' : `Progres ${pct}%`}
                       </span>
+                      {needsPii && (
+                        <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FBBF24]">
+                          NIK / Rekening Belum Lengkap
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-[#9E9BC7] mt-0.5">
-                      {emp.position} • {branch?.name ?? '-'} • {cl.contractType}
+                      {emp.position} • {branch?.name ?? '-'} • {cl.contractType} • Saldo Cuti: {emp.annualLeaveBalance} hr
                     </div>
                   </div>
 
-                  {company && (
-                    <button
-                      onClick={() => printContractPdf(emp, company, branch?.name ?? '-')}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white self-start cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5 text-[#7C72FF]" />
-                      Cetak Kontrak {cl.contractType}
-                    </button>
-                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => openProfileForm(emp)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1C1938] border border-[#2C2857] hover:border-[#34D399] text-xs font-bold text-[#34D399] cursor-pointer"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        {needsPii ? 'Lengkapi NIK & Rekening' : 'Edit NIK/PTKP'}
+                      </button>
+                    )}
+                    {company && (
+                      <button
+                        type="button"
+                        onClick={() => printContractPdf(emp, company, branch?.name ?? '-')}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-[#7C72FF]" />
+                        Cetak Kontrak {cl.contractType}
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {/* Inline Real PII Verification Form */}
+                {editingEmpId === emp.id && (
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="p-4 rounded-xl bg-[#0D0C1D] border border-[#7C72FF]/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
+                  >
+                    <input
+                      required
+                      maxLength={16}
+                      value={nik}
+                      onChange={(e) => setNik(e.target.value)}
+                      placeholder="NIK KTP (16 digit)"
+                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                    />
+                    <input
+                      value={npwp}
+                      onChange={(e) => setNpwp(e.target.value)}
+                      placeholder="NPWP (opsional = NIK)"
+                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                    />
+                    <select
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white"
+                    >
+                      <option value="BCA">BCA</option>
+                      <option value="Mandiri">Mandiri</option>
+                      <option value="BRI">BRI</option>
+                      <option value="BNI">BNI</option>
+                      <option value="BSI">BSI</option>
+                    </select>
+                    <input
+                      required
+                      value={bankAccount}
+                      onChange={(e) => setBankAccount(e.target.value)}
+                      placeholder="No. Rekening Bank"
+                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                    />
+                    <select
+                      value={ptkp}
+                      onChange={(e) => setPtkp(e.target.value as PtkpStatus)}
+                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white"
+                    >
+                      {(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'] as PtkpStatus[]).map((p) => (
+                        <option key={p} value={p}>
+                          PTKP {p}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="submit"
+                        className="flex-1 rounded-lg bg-[#34D399] text-[#0D0C1D] font-extrabold px-3 py-2 cursor-pointer"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingEmpId(null)}
+                        className="rounded-lg bg-white/10 text-white font-bold px-2.5 py-2 cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {/* Progress Bar */}
                 <div className="h-2 rounded-full bg-[#0D0C1D] overflow-hidden">
@@ -98,9 +257,8 @@ export const OnboardingPage: React.FC = () => {
                   />
                 </div>
 
-                {/* 3 Pillars matching the bottom cards in the infographic! */}
+                {/* 3 Pillars */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {/* Pillar 1: Kontrak */}
                   <button
                     disabled={!canEdit}
                     onClick={() =>
@@ -138,7 +296,6 @@ export const OnboardingPage: React.FC = () => {
                     </div>
                   </button>
 
-                  {/* Pillar 2: Akun Kerja */}
                   <button
                     disabled={!canEdit}
                     onClick={() =>
@@ -174,7 +331,6 @@ export const OnboardingPage: React.FC = () => {
                     <div className="text-[10px] font-mono text-[#8C88B8] mt-1 truncate">{cl.workEmail}</div>
                   </button>
 
-                  {/* Pillar 3: BPJS */}
                   <button
                     disabled={!canEdit}
                     onClick={() =>
@@ -211,7 +367,7 @@ export const OnboardingPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-[10px] text-[#9E9BC7] mt-1">
-                      {bpjsDone ? `Saldo cuti 12 hari aktif` : 'Auto-grant 12 hari cuti saat selesai'}
+                      {bpjsDone ? `Saldo cuti ${emp.annualLeaveBalance} hari aktif` : 'Auto-grant 12 hari cuti saat 3 pilar selesai'}
                     </div>
                   </button>
                 </div>

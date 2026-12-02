@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BarChart3, Award, Plus } from 'lucide-react';
+import { BarChart3, Award, Plus, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { db } from '../db/dexie';
 import { useAuthStore } from '../store/useAuthStore';
 import { saveKpiReview } from '../services/hrisService';
@@ -8,20 +8,24 @@ import { formatIDR } from '../lib/format';
 
 export const KpiPage: React.FC = () => {
   const session = useAuthStore((s) => s.session)!;
+  const activeBranchFilter = useAuthStore((s) => s.activeBranchFilter);
   const canEvaluate = session.role === 'hr_admin' || session.role === 'manager';
 
   const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
   const reviews = useLiveQuery(() => db.kpiReviews.orderBy('createdAt').reverse().toArray(), []) ?? [];
 
+  // SoD: neither HR Admin nor Manager can evaluate themselves
   const evaluableEmps = employees.filter((e) => {
-    if (e.status === 'exited') return false;
-    if (session.role === 'manager') return e.branchId === session.branchId && e.id !== session.employeeId;
+    if (e.status === 'exited' || e.id === session.employeeId) return false;
+    if (session.role === 'manager') return e.branchId === session.branchId;
+    if (activeBranchFilter !== 'all') return e.branchId === activeBranchFilter;
     return true;
   });
 
   const visibleReviews = reviews.filter((r) => {
     if (session.role === 'employee') return r.employeeId === session.employeeId;
     if (session.role === 'manager') return r.branchId === session.branchId;
+    if (activeBranchFilter !== 'all') return r.branchId === activeBranchFilter;
     return true;
   });
 
@@ -32,28 +36,39 @@ export const KpiPage: React.FC = () => {
   const [score3, setScore3] = useState(90);
   const [bonus, setBonus] = useState('500000');
   const [feedback, setFeedback] = useState('');
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const previewFinal = Math.round(score1 * 0.4 + score2 * 0.3 + score3 * 0.3);
   const previewGrade = previewFinal >= 88 ? 'A' : previewFinal >= 75 ? 'B' : previewFinal >= 60 ? 'C' : 'D';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setNotice(null);
     const emp = evaluableEmps.find((x) => x.id === (targetEmpId || evaluableEmps[0]?.id));
     if (!emp) return;
-    await saveKpiReview({
-      employee: emp,
-      period,
-      reviewerName: session.fullName,
-      reviewerRole: session.role,
-      criteria: [
-        { id: 'c1', title: 'Pencapaian Target Operasional / SLA', weightPct: 40, target: '≥ 95%', actualScore: score1 },
-        { id: 'c2', title: 'Kualitas Kerja & Minim Kesalahan', weightPct: 30, target: 'Zero critical error', actualScore: score2 },
-        { id: 'c3', title: 'Kedisiplinan, Inisiatif & Kolaborasi', weightPct: 30, target: 'Aktif & tepat waktu', actualScore: score3 },
-      ],
-      recommendedBonus: Number(bonus) || 0,
-      feedback: feedback.trim() || 'Kinerja baik pada periode berjalan.',
-    });
-    setFeedback('');
+    try {
+      const saved = await saveKpiReview({
+        employee: emp,
+        period,
+        reviewerId: session.employeeId,
+        reviewerName: session.fullName,
+        reviewerRole: session.role,
+        criteria: [
+          { id: 'c1', title: 'Pencapaian Target Operasional / SLA', weightPct: 40, target: '≥ 95%', actualScore: score1 },
+          { id: 'c2', title: 'Kualitas Kerja & Minim Kesalahan', weightPct: 30, target: 'Zero critical error', actualScore: score2 },
+          { id: 'c3', title: 'Kedisiplinan, Inisiatif & Kolaborasi', weightPct: 30, target: 'Aktif & tepat waktu', actualScore: score3 },
+        ],
+        recommendedBonus: Math.max(0, Number(bonus) || 0),
+        feedback: feedback.trim() || 'Kinerja baik pada periode berjalan.',
+      });
+      setFeedback('');
+      setNotice({
+        type: 'ok',
+        text: `Penilaian KPI ${saved.employeeName} (${saved.period}) selesai: Skor ${saved.finalScore} (Grade ${saved.grade}).`,
+      });
+    } catch (err) {
+      setNotice({ type: 'err', text: err instanceof Error ? err.message : 'Gagal menyimpan penilaian KPI.' });
+    }
   };
 
   return (
@@ -64,9 +79,22 @@ export const KpiPage: React.FC = () => {
         </div>
         <h2 className="text-xl font-extrabold text-white">Evaluasi Kinerja Berbobot → Skor HRIS Core & Bonus</h2>
         <p className="text-xs text-[#9E9BC7]">
-          Skor KPI otomatis memperbarui profil HRIS Core, menjadi dasar usulan promosi (Langkah 6), dan meneruskan rekomendasi bonus ke Payroll (Langkah 7).
+          Skor KPI otomatis memperbarui profil HRIS Core, menjadi dasar usulan promosi (Langkah 6), dan meneruskan rekomendasi bonus satu kali bayar ke Payroll (Langkah 7).
         </p>
       </div>
+
+      {notice && (
+        <div
+          className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
+            notice.type === 'ok'
+              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
+              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+          }`}
+        >
+          {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+          <span>{notice.text}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {canEvaluate && (
@@ -97,6 +125,7 @@ export const KpiPage: React.FC = () => {
               <div>
                 <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Periode</label>
                 <input
+                  required
                   value={period}
                   onChange={(e) => setPeriod(e.target.value)}
                   className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
@@ -138,6 +167,7 @@ export const KpiPage: React.FC = () => {
               <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Rekomendasi Bonus KPI (Rp)</label>
               <input
                 type="number"
+                min={0}
                 step={50000}
                 value={bonus}
                 onChange={(e) => setBonus(e.target.value)}
@@ -179,14 +209,14 @@ export const KpiPage: React.FC = () => {
                     Periode {r.period} • Penilai: {r.reviewerName}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] font-extrabold text-xs tabular-nums flex items-center gap-1">
                     <Award className="w-3.5 h-3.5" />
                     Skor {r.finalScore} (Grade {r.grade})
                   </span>
                   {r.recommendedBonus > 0 && (
                     <span className="px-2.5 py-1 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF] font-bold text-xs tabular-nums">
-                      Bonus {formatIDR(r.recommendedBonus)}
+                      Bonus {formatIDR(r.recommendedBonus)} {r.bonusPaidRunId ? '(Dibayar)' : '(Belum Cair)'}
                     </span>
                   )}
                 </div>

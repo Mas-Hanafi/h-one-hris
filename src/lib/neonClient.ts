@@ -3,6 +3,7 @@ import {
   nodePostgresParsers,
   type SealedLiveQuery,
 } from '@neon/realtime/client';
+import type { HrisRole } from '../types/hris';
 
 export const NEON_HRIS_API_URL = (import.meta.env.VITE_NEON_HRIS_API_URL || '').replace(/\/$/, '');
 export const NEON_HRIS_REALTIME_URL = import.meta.env.VITE_NEON_HRIS_REALTIME_URL || '';
@@ -16,6 +17,24 @@ export const hrisRealtimeClient = isNeonHrisRealtimeConfigured
       parsers: { ...nodePostgresParsers },
     })
   : null;
+
+let activeAuthToken: string | null = null;
+
+export function setNeonAuthToken(token: string | null): void {
+  activeAuthToken = token;
+}
+
+export function getNeonAuthToken(): string | null {
+  return activeAuthToken;
+}
+
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (activeAuthToken) {
+    headers.Authorization = `Bearer ${activeAuthToken}`;
+  }
+  return headers;
+}
 
 export interface RealtimeAttendanceRow {
   id: string;
@@ -44,6 +63,36 @@ export interface HrisAiAdvisorResponse {
   message?: string;
 }
 
+export interface NeonLoginResult {
+  ok: boolean;
+  token?: string;
+  expiresAt?: string;
+  error?: string;
+  session?: {
+    employeeId: string;
+    companyId: string;
+    branchId: string;
+    role: HrisRole;
+    fullName: string;
+    position: string;
+  };
+}
+
+export async function loginWithNeonApi(params: {
+  role: HrisRole;
+  pin: string;
+}): Promise<NeonLoginResult> {
+  if (!isNeonHrisConfigured) {
+    return { ok: false, error: 'Neon API tidak terkonfigurasi.' };
+  }
+  const res = await fetch(`${NEON_HRIS_API_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return res.json();
+}
+
 export async function checkHrisNeonHealth(): Promise<HrisNeonHealth> {
   const res = await fetch(`${NEON_HRIS_API_URL}/api/health`);
   if (!res.ok) throw new Error(`Neon health failed (${res.status})`);
@@ -51,28 +100,37 @@ export async function checkHrisNeonHealth(): Promise<HrisNeonHealth> {
 }
 
 export async function syncAttendanceToNeon(payload: Record<string, unknown>): Promise<void> {
-  if (!isNeonHrisConfigured) return;
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
   await fetch(`${NEON_HRIS_API_URL}/api/attendance`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(payload),
+  }).catch(() => undefined);
+}
+
+export async function syncLeaveToNeon(payload: Record<string, unknown>): Promise<void> {
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
+  await fetch(`${NEON_HRIS_API_URL}/api/leaves`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   }).catch(() => undefined);
 }
 
 export async function syncPayrollRunToNeon(payload: Record<string, unknown>): Promise<void> {
-  if (!isNeonHrisConfigured) return;
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
   await fetch(`${NEON_HRIS_API_URL}/api/payroll-runs`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   }).catch(() => undefined);
 }
 
 export async function syncAuditLogToNeon(payload: Record<string, unknown>): Promise<void> {
-  if (!isNeonHrisConfigured) return;
+  if (!isNeonHrisConfigured || !activeAuthToken) return;
   await fetch(`${NEON_HRIS_API_URL}/api/audit-logs`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
   }).catch(() => undefined);
 }
@@ -82,12 +140,12 @@ export async function uploadSelfieToNeonStorage(params: {
   employeeId: string;
   dataUrl: string;
 }): Promise<{ key: string; url: string } | null> {
-  if (!isNeonHrisConfigured) return null;
+  if (!isNeonHrisConfigured || !activeAuthToken) return null;
   try {
     const res = await fetch(`${NEON_HRIS_API_URL}/api/storage/document`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...params, kind: 'selfie' }),
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ employeeId: params.employeeId, dataUrl: params.dataUrl, kind: 'selfie' }),
     });
     if (!res.ok) return null;
     return res.json();
@@ -101,7 +159,7 @@ export async function fetchSealedRealtimeAttendance(
 ): Promise<SealedLiveQuery<RealtimeAttendanceRow>> {
   const res = await fetch(`${NEON_HRIS_API_URL}/api/realtime/attendance`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ companyId }),
   });
   if (!res.ok) throw new Error(`Failed to seal HRIS realtime query (${res.status})`);
@@ -118,7 +176,7 @@ export async function fetchNeonHrAdvisor(summary: {
 }): Promise<HrisAiAdvisorResponse> {
   const res = await fetch(`${NEON_HRIS_API_URL}/api/ai/hr-advisor`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(summary),
   });
   return res.json();

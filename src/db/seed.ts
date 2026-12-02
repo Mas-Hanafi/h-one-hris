@@ -207,10 +207,10 @@ export async function seedHrisDatabaseIfEmpty(): Promise<void> {
       bpjsRegistered: false, // Ready to toggle in Onboarding Step 2!
       bpjsKesNumber: 'PENDING-REG',
       bpjsTkNumber: 'PENDING-REG',
-      annualLeaveBalance: 12,
+      annualLeaveBalance: 0, // Granted 12 days automatically upon completing Onboarding Step 2
       latestKpiScore: null,
       latestKpiGrade: null,
-      pdpConsentAccepted: true,
+      pdpConsentAccepted: false,
     },
     {
       id: 'emp-chef',
@@ -361,7 +361,7 @@ export async function seedHrisDatabaseIfEmpty(): Promise<void> {
       workEmail: 'sinta.dewi@honegroup.id',
       bpjsKesRegistered: false,
       bpjsTkRegistered: false,
-      initialLeaveGranted: true,
+      initialLeaveGranted: false,
       completedAt: null,
       createdAt: nowIso,
     },
@@ -463,15 +463,17 @@ export async function seedHrisDatabaseIfEmpty(): Promise<void> {
     },
   ];
 
-  const leaveLedger: LeaveLedgerEntry[] = employees.map((e) => ({
-    id: `ll-grant-${e.id}`,
-    companyId,
-    employeeId: e.id,
-    type: 'grant',
-    daysDelta: 12,
-    note: 'Hak cuti tahunan periode 2026 (UU Cipta Kerja)',
-    createdAt: '2026-01-01T00:00:00.000Z',
-  }));
+  const leaveLedger: LeaveLedgerEntry[] = employees
+    .filter((e) => e.status === 'active')
+    .map((e) => ({
+      id: `ll-grant-${e.id}`,
+      companyId,
+      employeeId: e.id,
+      type: 'grant',
+      daysDelta: 12,
+      note: 'Hak cuti tahunan periode 2026 (UU Cipta Kerja)',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }));
 
   const leaveRequests: LeaveRequest[] = [
     {

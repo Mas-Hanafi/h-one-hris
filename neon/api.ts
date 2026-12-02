@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context, type Next } from 'hono';
 import { cors } from 'hono/cors';
 import { Pool } from 'pg';
 import { attachDatabasePool } from '@neon/functions';
@@ -31,6 +31,15 @@ function getDbName(url?: string): string {
 // 2. Neon Object Storage — S3-compatible private bucket (`documents`)
 const BUCKET_NAME = 'documents';
 const s3 = new S3Client({ forcePathStyle: true });
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB limit
+const ALLOWED_UPLOAD_MIMES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+};
+const ALLOWED_UPLOAD_KINDS = new Set(['selfie', 'contract', 'document']);
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 
 // 3. Neon Realtime — lazy server-side live SQL query sealer
 let cachedRealtime: ReturnType<typeof createRealtime> | null = null;
@@ -46,22 +55,203 @@ function getRealtime() {
   return cachedRealtime;
 }
 
-const app = new Hono();
+// 4. Server-side HMAC-SHA256 Session Auth & RBAC
+type HrisRole = 'hr_admin' | 'manager' | 'employee';
+
+interface SessionClaims {
+  sub: string; // employeeId
+  companyId: string;
+  branchId: string;
+  role: HrisRole;
+  fullName: string;
+  position: string;
+  iat: number;
+  exp: number;
+}
+
+interface AuthAccount {
+  employeeId: string;
+  companyId: string;
+  branchId: string;
+  email: string;
+  role: HrisRole;
+  fullName: string;
+  position: string;
+  pinHash: string;
+}
+
+function hashPin(pin: string, salt: string): string {
+  return crypto.scryptSync(pin, salt, 32).toString('hex');
+}
+
+const DEMO_SALT = 'h-one-hris-id-2026';
+const AUTH_ACCOUNTS: AuthAccount[] = [
+  {
+    employeeId: 'emp-hr',
+    companyId: 'comp-h-one-01',
+    branchId: 'br-ho',
+    email: 'rina.wijaya@honegroup.id',
+    role: 'hr_admin',
+    fullName: 'Rina Wijaya',
+    position: 'Head of HR & People',
+    pinHash: hashPin(process.env.DEMO_PIN_HR || '1111', DEMO_SALT),
+  },
+  {
+    employeeId: 'emp-mgr',
+    companyId: 'comp-h-one-01',
+    branchId: 'br-kmg',
+    email: 'dina.kartika@honegroup.id',
+    role: 'manager',
+    fullName: 'Dina Kartika',
+    position: 'Store Manager Kemang',
+    pinHash: hashPin(process.env.DEMO_PIN_MANAGER || '2222', DEMO_SALT),
+  },
+  {
+    employeeId: 'emp-staff',
+    companyId: 'comp-h-one-01',
+    branchId: 'br-kmg',
+    email: 'raka.pratama@honegroup.id',
+    role: 'employee',
+    fullName: 'Raka Pratama',
+    position: 'Senior Barista (ESS)',
+    pinHash: hashPin(process.env.DEMO_PIN_EMPLOYEE || '3333', DEMO_SALT),
+  },
+];
+
+function getSessionSecret(): string {
+  const secret =
+    process.env.HRIS_SESSION_SECRET ||
+    process.env.NEON_REALTIME_SECRET ||
+    process.env.REALTIME_SIGNING_SECRET;
+  if (!secret) throw new Error('Session signing secret not configured');
+  return secret;
+}
+
+function signSessionToken(claims: SessionClaims): string {
+  const payload = Buffer.from(JSON.stringify(claims), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySessionToken(token: string): SessionClaims | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, providedSig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(payload)
+    .digest('base64url');
+  const a = Buffer.from(providedSig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SessionClaims;
+    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!parsed.sub || !parsed.role || !parsed.companyId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+// Simple per-instance sliding window rate limiter (defensive against brute-force / AI abuse)
+const rateBuckets = new Map<string, number[]>();
+function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const timestamps = (rateBuckets.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (timestamps.length >= maxRequests) {
+    rateBuckets.set(key, timestamps);
+    return false;
+  }
+  timestamps.push(now);
+  rateBuckets.set(key, timestamps);
+  return true;
+}
+
+// Strict CORS origin allowlist
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://h-one-hris.vercel.app',
+  'https://h-one-hris-mas-han.vercel.app',
+  'https://h-one-hris-git-main-mas-han.vercel.app',
+  'http://localhost:5174',
+  'http://127.0.0.1:5174',
+];
+
+function getAllowedOrigins(): Set<string> {
+  const extra = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra]);
+}
+
+type AppVariables = {
+  session: SessionClaims;
+};
+
+const app = new Hono<{ Variables: AppVariables }>();
 
 app.use(
   '*',
   cors({
-    origin: '*',
+    origin: (origin) => {
+      if (!origin) return '';
+      return getAllowedOrigins().has(origin) ? origin : '';
+    },
     allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 600,
   })
 );
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('Cache-Control', 'no-store');
+});
+
+app.onError((err, c) => {
+  console.error('[H One HRIS API Error]', err.message);
+  return c.json({ ok: false, error: 'Terjadi kesalahan internal server.' }, 500);
+});
+
+async function requireAuth(c: Context<{ Variables: AppVariables }>, next: Next) {
+  const authHeader = c.req.header('Authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  if (!match) {
+    return c.json({ ok: false, error: 'Autentikasi diperlukan (Bearer token tidak ditemukan).' }, 401);
+  }
+  const claims = verifySessionToken(match[1].trim());
+  if (!claims) {
+    return c.json({ ok: false, error: 'Sesi tidak valid atau sudah kedaluwarsa. Silakan login ulang.' }, 401);
+  }
+  c.set('session', claims);
+  await next();
+}
+
+function requireRoles(...roles: HrisRole[]) {
+  return async (c: Context<{ Variables: AppVariables }>, next: Next) => {
+    const session = c.get('session');
+    if (!session || !roles.includes(session.role)) {
+      return c.json({ ok: false, error: 'Akses ditolak: peran Anda tidak memiliki izin untuk aksi ini.' }, 403);
+    }
+    await next();
+  };
+}
+
+function cleanText(value: unknown, maxLen: number, fallback = ''): string {
+  if (typeof value !== 'string') return fallback;
+  return value.trim().slice(0, maxLen);
+}
 
 app.get('/', (c) =>
   c.json({
     service: 'H One HRIS API (Neon Functions)',
     branch: process.env.NEON_BRANCH ?? 'main',
     status: 'ok',
+    authRequired: true,
   })
 );
 
@@ -88,23 +278,134 @@ app.get('/api/health', async (c) => {
 });
 
 // ============================================================================
-// Lakebase Postgres: Attendance, Leaves, Payroll Runs, Audit Logs
+// Authentication Endpoints (PIN + Signed Session Token)
 // ============================================================================
-app.get('/api/attendance', async (c) => {
-  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') || 30)));
-  const { rows } = await pool.query(
-    `SELECT id, company_id, branch_id, employee_id, employee_name, date, clock_in_at, clock_out_at,
-            distance_meters, within_geofence, status, late_minutes, selfie_object_key
-     FROM hris_attendance_logs
-     ORDER BY created_at DESC
-     LIMIT $1`,
-    [limit]
+app.post('/api/auth/login', async (c) => {
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  if (!checkRateLimit(`login:${ip}`, 20, 5 * 60 * 1000)) {
+    return c.json({ ok: false, error: 'Terlalu banyak percobaan login. Coba lagi 5 menit kemudian.' }, 429);
+  }
+
+  const body = await c.req
+    .json<{ role?: HrisRole; email?: string; pin?: string }>()
+    .catch(() => ({} as { role?: HrisRole; email?: string; pin?: string }));
+
+  const pin = cleanText(body.pin, 16);
+  if (!pin || pin.length < 4) {
+    return c.json({ ok: false, error: 'PIN minimal 4 digit wajib diisi.' }, 400);
+  }
+
+  const account = AUTH_ACCOUNTS.find((a) =>
+    body.email ? a.email.toLowerCase() === body.email.toLowerCase() : a.role === body.role
   );
+  if (!account) {
+    return c.json({ ok: false, error: 'Akun tidak ditemukan.' }, 401);
+  }
+
+  const providedHash = Buffer.from(hashPin(pin, DEMO_SALT), 'hex');
+  const storedHash = Buffer.from(account.pinHash, 'hex');
+  if (providedHash.length !== storedHash.length || !crypto.timingSafeEqual(providedHash, storedHash)) {
+    return c.json({ ok: false, error: 'PIN salah. Periksa kembali kredensial peran Anda.' }, 401);
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const claims: SessionClaims = {
+    sub: account.employeeId,
+    companyId: account.companyId,
+    branchId: account.branchId,
+    role: account.role,
+    fullName: account.fullName,
+    position: account.position,
+    iat: nowSec,
+    exp: nowSec + 8 * 3600,
+  };
+
+  const token = signSessionToken(claims);
+  return c.json({
+    ok: true,
+    token,
+    expiresAt: new Date(claims.exp * 1000).toISOString(),
+    session: {
+      employeeId: claims.sub,
+      companyId: claims.companyId,
+      branchId: claims.branchId,
+      role: claims.role,
+      fullName: claims.fullName,
+      position: claims.position,
+    },
+  });
+});
+
+app.get('/api/auth/me', requireAuth, (c) => {
+  const s = c.get('session');
+  return c.json({
+    ok: true,
+    session: {
+      employeeId: s.sub,
+      companyId: s.companyId,
+      branchId: s.branchId,
+      role: s.role,
+      fullName: s.fullName,
+      position: s.position,
+    },
+  });
+});
+
+// ============================================================================
+// Lakebase Postgres: Attendance, Leaves, Payroll Runs, Audit Logs (RBAC Protected)
+// ============================================================================
+app.get('/api/attendance', requireAuth, async (c) => {
+  const session = c.get('session');
+  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') || 30)));
+
+  let sql = `SELECT id, company_id, branch_id, employee_id, employee_name, date, clock_in_at, clock_out_at,
+                    distance_meters, within_geofence, status, late_minutes, selfie_object_key
+             FROM hris_attendance_logs
+             WHERE company_id = $1`;
+  const params: unknown[] = [session.companyId];
+
+  if (session.role === 'employee') {
+    params.push(session.sub);
+    sql += ` AND employee_id = $${params.length}`;
+  } else if (session.role === 'manager') {
+    params.push(session.branchId);
+    sql += ` AND branch_id = $${params.length}`;
+  }
+
+  params.push(limit);
+  sql += ` ORDER BY created_at DESC LIMIT $${params.length}`;
+
+  const { rows } = await pool.query(sql, params);
   return c.json({ logs: rows });
 });
 
-app.post('/api/attendance', async (c) => {
-  const p = await c.req.json<Record<string, unknown>>();
+app.post('/api/attendance', requireAuth, async (c) => {
+  const session = c.get('session');
+  const p = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!p) return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+
+  const targetEmployeeId =
+    session.role === 'hr_admin' && typeof p.employeeId === 'string' && SAFE_ID_REGEX.test(p.employeeId)
+      ? p.employeeId
+      : session.sub;
+  const targetBranchId =
+    session.role === 'hr_admin' && typeof p.branchId === 'string' && SAFE_ID_REGEX.test(p.branchId)
+      ? p.branchId
+      : session.branchId;
+
+  const id = typeof p.id === 'string' && SAFE_ID_REGEX.test(p.id) ? p.id : crypto.randomUUID();
+  const dateStr =
+    typeof p.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date)
+      ? p.date
+      : new Date().toISOString().slice(0, 10);
+  const statusVal = ['on_time', 'late', 'remote'].includes(String(p.status)) ? String(p.status) : 'on_time';
+  const distanceMeters = Math.max(0, Math.min(50000, Math.round(Number(p.distanceMeters ?? 0) || 0)));
+  const lateMinutes = Math.max(0, Math.min(1440, Math.round(Number(p.lateMinutes ?? 0) || 0)));
+  const selfieKey =
+    typeof p.selfieObjectKey === 'string' && /^selfie\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(p.selfieObjectKey)
+      ? p.selfieObjectKey
+      : null;
+
   const { rows } = await pool.query(
     `INSERT INTO hris_attendance_logs (
       id, company_id, branch_id, employee_id, employee_name, date,
@@ -114,58 +415,145 @@ app.post('/api/attendance', async (c) => {
       COALESCE($7::timestamptz, NOW()),$8::timestamptz,$9,$10,$11,$12,$13
     )
     ON CONFLICT (id) DO UPDATE SET
-      clock_out_at = EXCLUDED.clock_out_at
-    RETURNING id, employee_name, status, pg_current_xact_id()::text AS txid`,
+      clock_out_at = COALESCE(EXCLUDED.clock_out_at, hris_attendance_logs.clock_out_at)
+    WHERE hris_attendance_logs.company_id = $2
+      AND (hris_attendance_logs.employee_id = $4 OR $14 = 'hr_admin')
+    RETURNING id, employee_name, status, clock_out_at, pg_current_xact_id()::text AS txid`,
     [
-      p.id || crypto.randomUUID(),
-      p.companyId || 'comp-h-one-01',
-      p.branchId || 'br-kmg',
-      p.employeeId || 'emp-staff',
-      p.employeeName || 'Karyawan',
-      p.date || new Date().toISOString().slice(0, 10),
-      p.clockInAt ?? null,
-      p.clockOutAt ?? null,
-      Number(p.distanceMeters ?? 0),
+      id,
+      session.companyId,
+      targetBranchId,
+      targetEmployeeId,
+      cleanText(p.employeeName, 120, session.fullName),
+      dateStr,
+      typeof p.clockInAt === 'string' ? p.clockInAt : null,
+      typeof p.clockOutAt === 'string' ? p.clockOutAt : null,
+      distanceMeters,
       Boolean(p.withinGeofence ?? true),
-      p.status || 'on_time',
-      Number(p.lateMinutes ?? 0),
-      p.selfieObjectKey ?? null,
+      statusVal,
+      lateMinutes,
+      selfieKey,
+      session.role,
     ]
   );
+
+  if (rows.length === 0) {
+    return c.json({ ok: false, error: 'Tidak diizinkan memperbarui log absensi milik karyawan lain.' }, 403);
+  }
   return c.json({ ok: true, log: rows[0], txid: rows[0]?.txid }, 201);
 });
 
-app.post('/api/payroll-runs', async (c) => {
-  const p = await c.req.json<Record<string, unknown>>();
+app.get('/api/leaves', requireAuth, async (c) => {
+  const session = c.get('session');
+  let sql = `SELECT id, company_id, employee_id, employee_name, leave_type, start_date, end_date, days, reason, status, reviewed_by_name, created_at
+             FROM hris_leave_requests
+             WHERE company_id = $1`;
+  const params: unknown[] = [session.companyId];
+  if (session.role === 'employee') {
+    params.push(session.sub);
+    sql += ` AND employee_id = $${params.length}`;
+  }
+  sql += ' ORDER BY created_at DESC LIMIT 50';
+  const { rows } = await pool.query(sql, params);
+  return c.json({ leaves: rows });
+});
+
+app.post('/api/leaves', requireAuth, async (c) => {
+  const session = c.get('session');
+  const p = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!p) return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+
+  const id = typeof p.id === 'string' && SAFE_ID_REGEX.test(p.id) ? p.id : crypto.randomUUID();
+  const employeeId =
+    session.role !== 'employee' && typeof p.employeeId === 'string' && SAFE_ID_REGEX.test(p.employeeId)
+      ? p.employeeId
+      : session.sub;
+  const statusVal = ['pending', 'approved', 'rejected'].includes(String(p.status)) ? String(p.status) : 'pending';
+  if (statusVal !== 'pending' && session.role === 'employee') {
+    return c.json({ ok: false, error: 'Karyawan tidak dapat menyetujui cuti sendiri.' }, 403);
+  }
+  if (statusVal !== 'pending' && employeeId === session.sub) {
+    return c.json({ ok: false, error: 'Pelanggaran SoD: tidak diperbolehkan menyetujui pengajuan cuti milik sendiri.' }, 403);
+  }
+
+  const leaveType = cleanText(p.leaveType, 32, 'annual');
+  const days = Math.max(1, Math.min(180, Math.round(Number(p.days ?? 1) || 1)));
+  const startDate =
+    typeof p.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.startDate)
+      ? p.startDate
+      : new Date().toISOString().slice(0, 10);
+  const endDate =
+    typeof p.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.endDate) ? p.endDate : startDate;
+
+  const { rows } = await pool.query(
+    `INSERT INTO hris_leave_requests (
+      id, company_id, employee_id, employee_name, leave_type, start_date, end_date, days, reason, status, reviewed_by_name
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    ON CONFLICT (id) DO UPDATE SET
+      status = EXCLUDED.status,
+      reviewed_by_name = EXCLUDED.reviewed_by_name
+    WHERE hris_leave_requests.company_id = $2
+    RETURNING id, status, pg_current_xact_id()::text AS txid`,
+    [
+      id,
+      session.companyId,
+      employeeId,
+      cleanText(p.employeeName, 120, session.fullName),
+      leaveType,
+      startDate,
+      endDate,
+      days,
+      cleanText(p.reason, 400, ''),
+      statusVal,
+      statusVal === 'pending' ? null : session.fullName,
+    ]
+  );
+  return c.json({ ok: true, leave: rows[0], txid: rows[0]?.txid }, 201);
+});
+
+app.post('/api/payroll-runs', requireAuth, requireRoles('hr_admin'), async (c) => {
+  const session = c.get('session');
+  const p = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!p) return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+
+  const period = cleanText(p.period, 16);
+  const periodLabel = cleanText(p.periodLabel, 64);
+  if (!/^\d{4}-\d{2}$/.test(period) || !periodLabel) {
+    return c.json({ ok: false, error: 'Format period harus YYYY-MM dan periodLabel wajib diisi.' }, 400);
+  }
+
+  const id = typeof p.id === 'string' && SAFE_ID_REGEX.test(p.id) ? p.id : crypto.randomUUID();
   const { rows } = await pool.query(
     `INSERT INTO hris_payroll_runs (
       id, company_id, period, period_label, status, employee_count,
       total_gross, total_pph21, total_bpjs_company, total_bpjs_employee, total_take_home_pay, finalized_by_name
     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-    ON CONFLICT (id) DO UPDATE SET
-      status = EXCLUDED.status,
-      total_take_home_pay = EXCLUDED.total_take_home_pay
+    ON CONFLICT (id) DO NOTHING
     RETURNING id, period_label, pg_current_xact_id()::text AS txid`,
     [
-      p.id || crypto.randomUUID(),
-      p.companyId || 'comp-h-one-01',
-      p.period,
-      p.periodLabel,
-      p.status || 'finalized',
-      Number(p.employeeCount ?? 0),
-      Number(p.totalGross ?? 0),
-      Number(p.totalPph21 ?? 0),
-      Number(p.totalBpjsCompany ?? 0),
-      Number(p.totalBpjsEmployee ?? 0),
-      Number(p.totalTakeHomePay ?? 0),
-      p.finalizedByName ?? null,
+      id,
+      session.companyId,
+      period,
+      periodLabel,
+      'finalized',
+      Math.max(0, Math.round(Number(p.employeeCount ?? 0) || 0)),
+      Math.max(0, Number(p.totalGross ?? 0) || 0),
+      Math.max(0, Number(p.totalPph21 ?? 0) || 0),
+      Math.max(0, Number(p.totalBpjsCompany ?? 0) || 0),
+      Math.max(0, Number(p.totalBpjsEmployee ?? 0) || 0),
+      Math.max(0, Number(p.totalTakeHomePay ?? 0) || 0),
+      session.fullName,
     ]
   );
-  return c.json({ ok: true, run: rows[0], txid: rows[0]?.txid }, 201);
+  return c.json({ ok: true, run: rows[0] ?? { id, period_label: periodLabel }, txid: rows[0]?.txid ?? null }, 201);
 });
 
-app.post('/api/audit-logs', async (c) => {
-  const p = await c.req.json<Record<string, unknown>>();
+app.post('/api/audit-logs', requireAuth, async (c) => {
+  const session = c.get('session');
+  const p = await c.req.json<Record<string, unknown>>().catch(() => null);
+  if (!p) return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
+
+  const id = typeof p.id === 'string' && SAFE_ID_REGEX.test(p.id) ? p.id : crypto.randomUUID();
   const { rows } = await pool.query(
     `INSERT INTO hris_audit_logs (
       id, company_id, actor_name, actor_role, module, action, target_name, detail, created_at
@@ -173,83 +561,131 @@ app.post('/api/audit-logs', async (c) => {
     ON CONFLICT (id) DO NOTHING
     RETURNING id, pg_current_xact_id()::text AS txid`,
     [
-      p.id || crypto.randomUUID(),
-      p.companyId || 'comp-h-one-01',
-      p.actorName || 'System',
-      p.actorRole || 'hr_admin',
-      p.module || 'Core',
-      p.action || 'EVENT',
-      p.targetName || '-',
-      p.detail || '',
-      p.createdAt ?? null,
+      id,
+      session.companyId,
+      session.fullName, // Enforce server-verified actor identity (anti-spoofing)
+      session.role,
+      cleanText(p.module, 48, 'Core'),
+      cleanText(p.action, 64, 'EVENT'),
+      cleanText(p.targetName, 120, '-'),
+      cleanText(p.detail, 500, ''),
+      typeof p.createdAt === 'string' ? p.createdAt : null,
     ]
   );
   return c.json({ ok: true, inserted: rows.length > 0, txid: rows[0]?.txid ?? null });
 });
 
 // ============================================================================
-// Neon Realtime: Live Attendance Feed (Sealed SQL Query)
+// Neon Realtime: Live Attendance Feed (Auth + Role-Scoped Sealed SQL Query)
 // ============================================================================
-app.post('/api/realtime/attendance', async (c) => {
-  const body = await c.req.json<{ companyId?: string }>().catch(() => ({} as { companyId?: string }));
-  const companyId = body.companyId || 'comp-h-one-01';
-  const query = rawSql<{
-    id: string;
-    employee_name: string;
-    date: string;
-    status: string;
-    distance_meters: number;
-    clock_in_at: string;
-  }>(
-    `SELECT id, employee_name, date, status, distance_meters, clock_in_at
-     FROM hris_attendance_logs
-     WHERE company_id = $1
-     ORDER BY created_at DESC
-     LIMIT 30`,
-    [companyId]
-  );
+app.post('/api/realtime/attendance', requireAuth, async (c) => {
+  const session = c.get('session');
+  let query;
+  if (session.role === 'employee') {
+    query = rawSql<{
+      id: string;
+      employee_name: string;
+      date: string;
+      status: string;
+      distance_meters: number;
+      clock_in_at: string;
+    }>(
+      `SELECT id, employee_name, date, status, distance_meters, clock_in_at
+       FROM hris_attendance_logs
+       WHERE company_id = $1 AND employee_id = $2
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [session.companyId, session.sub]
+    );
+  } else if (session.role === 'manager') {
+    query = rawSql<{
+      id: string;
+      employee_name: string;
+      date: string;
+      status: string;
+      distance_meters: number;
+      clock_in_at: string;
+    }>(
+      `SELECT id, employee_name, date, status, distance_meters, clock_in_at
+       FROM hris_attendance_logs
+       WHERE company_id = $1 AND branch_id = $2
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [session.companyId, session.branchId]
+    );
+  } else {
+    query = rawSql<{
+      id: string;
+      employee_name: string;
+      date: string;
+      status: string;
+      distance_meters: number;
+      clock_in_at: string;
+    }>(
+      `SELECT id, employee_name, date, status, distance_meters, clock_in_at
+       FROM hris_attendance_logs
+       WHERE company_id = $1
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [session.companyId]
+    );
+  }
   const sealed = await getRealtime().seal({ query });
   return c.json(sealed);
 });
 
 // ============================================================================
-// Neon Object Storage: Attendance Selfies & HR Documents (Private Bucket)
+// Neon Object Storage: Attendance Selfies & HR Documents (Hardened Private Bucket)
 // ============================================================================
-app.post('/api/storage/document', async (c) => {
-  const body = await c.req.json<{
-    companyId?: string;
-    employeeId: string;
-    kind?: string;
-    dataUrl: string;
-  }>();
+app.post('/api/storage/document', requireAuth, async (c) => {
+  const session = c.get('session');
+  const body = await c.req
+    .json<{
+      employeeId?: string;
+      kind?: string;
+      dataUrl?: string;
+    }>()
+    .catch(() => null);
 
-  if (!body.employeeId || !body.dataUrl) {
-    return c.json({ error: 'employeeId and dataUrl are required' }, 400);
+  if (!body || !body.dataUrl) {
+    return c.json({ ok: false, error: 'dataUrl wajib diisi.' }, 400);
   }
 
-  const match = body.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-  let contentType = 'image/jpeg';
-  let buffer: Buffer;
+  const targetEmployeeId =
+    session.role === 'hr_admin' && body.employeeId && SAFE_ID_REGEX.test(body.employeeId)
+      ? body.employeeId
+      : session.sub;
 
-  if (match) {
-    contentType = match[1];
-    buffer = Buffer.from(match[2], 'base64');
-  } else {
-    contentType = 'text/plain';
-    buffer = Buffer.from(body.dataUrl, 'utf8');
+  if (session.role !== 'hr_admin' && body.employeeId && body.employeeId !== session.sub) {
+    return c.json({ ok: false, error: 'Tidak diizinkan mengunggah dokumen atas nama karyawan lain.' }, 403);
   }
 
-  const ext = contentType.includes('png')
-    ? 'png'
-    : contentType.includes('svg')
-    ? 'svg'
-    : contentType.includes('pdf')
-    ? 'pdf'
-    : 'jpg';
+  const kind = body.kind || 'selfie';
+  if (!ALLOWED_UPLOAD_KINDS.has(kind)) {
+    return c.json({ ok: false, error: 'Jenis dokumen tidak diizinkan.' }, 400);
+  }
+
+  const match = body.dataUrl.match(/^data:([a-zA-Z0-9/+.-]+);base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) {
+    return c.json({ ok: false, error: 'Format file harus base64 data URL yang valid (JPG, PNG, WEBP, atau PDF).' }, 400);
+  }
+
+  const contentType = match[1].toLowerCase();
+  const ext = ALLOWED_UPLOAD_MIMES[contentType];
+  if (!ext) {
+    return c.json(
+      { ok: false, error: `Tipe file '${contentType}' ditolak. Hanya JPG, PNG, WEBP, dan PDF yang diizinkan.` },
+      415
+    );
+  }
+
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_UPLOAD_BYTES) {
+    return c.json({ ok: false, error: 'Ukuran file tidak valid atau melebihi batas maksimal 2 MB.' }, 413);
+  }
 
   const docId = crypto.randomUUID();
-  const kind = body.kind || 'selfie';
-  const objectKey = `${kind}/${body.employeeId}/${docId}.${ext}`;
+  const objectKey = `${kind}/${targetEmployeeId}/${docId}.${ext}`;
 
   await s3.send(
     new PutObjectCommand({
@@ -257,6 +693,7 @@ app.post('/api/storage/document', async (c) => {
       Key: objectKey,
       Body: buffer,
       ContentType: contentType,
+      ContentDisposition: 'inline',
       CacheControl: 'private, max-age=3600',
     })
   );
@@ -264,13 +701,13 @@ app.post('/api/storage/document', async (c) => {
   await pool.query(
     `INSERT INTO hris_documents (id, company_id, employee_id, kind, bucket, object_key, content_type, size_bytes)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [docId, body.companyId || 'comp-h-one-01', body.employeeId, kind, BUCKET_NAME, objectKey, contentType, buffer.byteLength]
+    [docId, session.companyId, targetEmployeeId, kind, BUCKET_NAME, objectKey, contentType, buffer.byteLength]
   );
 
   const presignedUrl = await getSignedUrl(
     s3,
     new GetObjectCommand({ Bucket: BUCKET_NAME, Key: objectKey }),
-    { expiresIn: 3600 }
+    { expiresIn: 900 } // 15 minutes short-lived URL per UU PDP
   );
 
   return c.json({
@@ -284,8 +721,9 @@ app.post('/api/storage/document', async (c) => {
   });
 });
 
-app.get('/api/storage/list', async (c) => {
-  const prefix = c.req.query('prefix') || '';
+app.get('/api/storage/list', requireAuth, requireRoles('hr_admin'), async (c) => {
+  const rawPrefix = c.req.query('prefix') || '';
+  const prefix = rawPrefix.replace(/[^a-zA-Z0-9/_-]/g, '').replace(/\.\./g, '').slice(0, 120);
   const res = await s3.send(new ListObjectsV2Command({ Bucket: BUCKET_NAME, Prefix: prefix, MaxKeys: 25 }));
   return c.json({
     bucket: BUCKET_NAME,
@@ -295,9 +733,9 @@ app.get('/api/storage/list', async (c) => {
 });
 
 // ============================================================================
-// Neon AI Gateway: Live Model Catalog & AI People Analytics Advisor
+// Neon AI Gateway: Live Model Catalog & AI People Analytics Advisor (HR & Manager Only)
 // ============================================================================
-app.get('/api/ai/models', async (c) => {
+app.get('/api/ai/models', requireAuth, requireRoles('hr_admin', 'manager'), async (c) => {
   const baseUrl = process.env.NEON_AI_GATEWAY_BASE_URL;
   const token = process.env.NEON_AI_GATEWAY_TOKEN;
   if (!baseUrl || !token) return c.json({ error: 'Neon AI Gateway env vars missing' }, 500);
@@ -319,19 +757,25 @@ app.get('/api/ai/models', async (c) => {
   });
 });
 
-app.post('/api/ai/hr-advisor', async (c) => {
+app.post('/api/ai/hr-advisor', requireAuth, requireRoles('hr_admin', 'manager'), async (c) => {
+  const session = c.get('session');
+  if (!checkRateLimit(`ai:${session.sub}`, 10, 5 * 60 * 1000)) {
+    return c.json({ ok: false, status: 'gateway_error', message: 'Batas permintaan AI tercapai. Coba lagi 5 menit kemudian.' }, 429);
+  }
+
   const baseUrl = process.env.NEON_AI_GATEWAY_BASE_URL;
   const token = process.env.NEON_AI_GATEWAY_TOKEN;
   if (!baseUrl || !token) return c.json({ error: 'Neon AI Gateway env vars missing' }, 500);
 
-  const summary = await c.req.json<{
-    activeEmployees: number;
-    onboardingCount: number;
-    lateTodayCount: number;
-    pendingLeaves: number;
-    avgKpiScore: number;
-    latestPayrollTotal: number;
-  }>();
+  const raw = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const summary = {
+    activeEmployees: Math.max(0, Math.min(100000, Math.round(Number(raw.activeEmployees ?? 0) || 0))),
+    onboardingCount: Math.max(0, Math.min(10000, Math.round(Number(raw.onboardingCount ?? 0) || 0))),
+    lateTodayCount: Math.max(0, Math.min(100000, Math.round(Number(raw.lateTodayCount ?? 0) || 0))),
+    pendingLeaves: Math.max(0, Math.min(10000, Math.round(Number(raw.pendingLeaves ?? 0) || 0))),
+    avgKpiScore: Math.max(0, Math.min(100, Math.round(Number(raw.avgKpiScore ?? 0) || 0))),
+    latestPayrollTotal: Math.max(0, Math.min(1_000_000_000_000, Math.round(Number(raw.latestPayrollTotal ?? 0) || 0))),
+  };
 
   const modelsRes = await fetch(`${baseUrl}/v1/models`, {
     headers: { Authorization: `Bearer ${token}` },

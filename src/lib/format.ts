@@ -9,7 +9,10 @@ export function formatIDR(amount: number): string {
 
 export function formatDate(iso: string): string {
   if (!iso) return '-';
-  const d = new Date(iso);
+  // Parse YYYY-MM-DD safely in local timezone to avoid UTC off-by-1
+  const ymd = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -20,6 +23,7 @@ export function formatDate(iso: string): string {
 export function formatDateTime(iso: string): string {
   if (!iso) return '-';
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString('id-ID', {
     day: '2-digit',
     month: 'short',
@@ -32,6 +36,7 @@ export function formatDateTime(iso: string): string {
 export function formatTime(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
@@ -46,9 +51,40 @@ export function todayYmd(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function addDaysYmd(ymd: string, deltaDays: number): string {
+  const match = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return ymd;
+  const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + deltaDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export function maskSensitive(val: string, visibleLast = 4): string {
-  if (!val || val.length <= visibleLast) return val;
-  return `${'•'.repeat(Math.max(4, val.length - visibleLast))}${val.slice(-visibleLast)}`;
+  if (!val || val.startsWith('PENDING') || val === 'BELUM DIISI') return val || '-';
+  if (val.length <= visibleLast) return '••••';
+  return `${'•'.repeat(Math.max(4, Math.min(12, val.length - visibleLast)))}${val.slice(-visibleLast)}`;
+}
+
+export function escapeHtml(raw: string | number | null | undefined): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * RFC 4180 CSV cell serializer with Excel/LibreOffice formula injection neutralization.
+ */
+export function csvCell(raw: string | number | null | undefined): string {
+  let str = String(raw ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
 }
 
 export function generateId(): string {

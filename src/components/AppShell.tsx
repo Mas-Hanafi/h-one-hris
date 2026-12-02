@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Database,
@@ -17,10 +17,11 @@ import {
   Building2,
   UserCog,
   ExternalLink,
+  Lock,
 } from 'lucide-react';
 import { db } from '../db/dexie';
 import { isNeonHrisConfigured } from '../lib/neonClient';
-import { DEMO_ACCOUNTS, useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from '../store/useAuthStore';
 import type { HrisRole } from '../types/hris';
 
 const ROLE_BADGE: Record<HrisRole, { label: string; style: string }> = {
@@ -31,24 +32,54 @@ const ROLE_BADGE: Record<HrisRole, { label: string; style: string }> = {
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
-  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const session = useAuthStore((s) => s.session);
-  const loginAsRole = useAuthStore((s) => s.loginAsRole);
   const logout = useAuthStore((s) => s.logout);
   const activeBranchFilter = useAuthStore((s) => s.activeBranchFilter);
   const setActiveBranchFilter = useAuthStore((s) => s.setActiveBranchFilter);
 
+  const company = useLiveQuery(async () => (await db.companies.toArray())[0], []);
   const branches = useLiveQuery(() => db.branches.toArray(), []) ?? [];
-  const pendingLeaves = useLiveQuery(() => db.leaveRequests.where('status').equals('pending').count(), []) ?? 0;
-  const pendingOvertimes = useLiveQuery(() => db.overtimeRequests.where('status').equals('pending').count(), []) ?? 0;
-  const pendingMutations = useLiveQuery(() => db.mutationRequests.where('status').equals('pending').count(), []) ?? 0;
-  const activeOnboarding =
-    useLiveQuery(
-      async () => (await db.onboardingChecklists.toArray()).filter((c) => !c.completedAt).length,
-      []
-    ) ?? 0;
+  const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
+  const leaveRequests = useLiveQuery(() => db.leaveRequests.toArray(), []) ?? [];
+  const overtimeRequests = useLiveQuery(() => db.overtimeRequests.toArray(), []) ?? [];
+  const mutationRequests = useLiveQuery(() => db.mutationRequests.toArray(), []) ?? [];
+  const onboardingChecklists = useLiveQuery(() => db.onboardingChecklists.toArray(), []) ?? [];
+
+  const empBranchMap = useMemo(() => new Map(employees.map((e) => [e.id, e.branchId])), [employees]);
+
+  // Strict RBAC scoping for all nav badges (zero cross-branch or cross-employee leaks)
+  const scopedBadges = useMemo(() => {
+    if (!session) return { onboarding: 0, leaveOvertime: 0, mutations: 0 };
+
+    const inScope = (employeeId: string, branchId?: string) => {
+      if (session.role === 'employee') return employeeId === session.employeeId;
+      const bId = branchId ?? empBranchMap.get(employeeId);
+      if (session.role === 'manager') return bId === session.branchId;
+      if (activeBranchFilter !== 'all') return bId === activeBranchFilter;
+      return true;
+    };
+
+    const onboarding = onboardingChecklists.filter(
+      (c) => !c.completedAt && inScope(c.employeeId)
+    ).length;
+    const pendingLeaves = leaveRequests.filter(
+      (r) => r.status === 'pending' && inScope(r.employeeId, r.branchId)
+    ).length;
+    const pendingOvertimes = overtimeRequests.filter(
+      (r) => r.status === 'pending' && inScope(r.employeeId, r.branchId)
+    ).length;
+    const mutations = mutationRequests.filter(
+      (m) => m.status === 'pending' && inScope(m.employeeId, m.currentBranchId)
+    ).length;
+
+    return {
+      onboarding,
+      leaveOvertime: pendingLeaves + pendingOvertimes,
+      mutations,
+    };
+  }, [session, activeBranchFilter, empBranchMap, onboardingChecklists, leaveRequests, overtimeRequests, mutationRequests]);
 
   if (!session) return null;
 
@@ -63,11 +94,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }> = [
     { to: '/', label: 'HRIS Core Hub', short: 'Core', icon: Database, roles: ['hr_admin', 'manager', 'employee'] },
     { to: '/recruitment', step: '1', label: 'Rekrutmen ATS', short: 'Rekrut', icon: UserPlus, roles: ['hr_admin', 'manager'] },
-    { to: '/onboarding', step: '2', label: 'Onboarding', short: 'Onboard', icon: ClipboardCheck, roles: ['hr_admin', 'manager', 'employee'], badge: activeOnboarding },
+    { to: '/onboarding', step: '2', label: 'Onboarding', short: 'Onboard', icon: ClipboardCheck, roles: ['hr_admin', 'manager', 'employee'], badge: scopedBadges.onboarding },
     { to: '/attendance', step: '3', label: 'Absensi GPS', short: 'Absensi', icon: Clock, roles: ['hr_admin', 'manager', 'employee'] },
-    { to: '/leave', step: '4', label: 'Cuti & Lembur', short: 'Cuti', icon: CalendarOff, roles: ['hr_admin', 'manager', 'employee'], badge: pendingLeaves + pendingOvertimes },
+    { to: '/leave', step: '4', label: 'Cuti & Lembur', short: 'Cuti', icon: CalendarOff, roles: ['hr_admin', 'manager', 'employee'], badge: scopedBadges.leaveOvertime },
     { to: '/kpi', step: '5', label: 'KPI & Penilaian', short: 'KPI', icon: BarChart3, roles: ['hr_admin', 'manager', 'employee'] },
-    { to: '/mutations', step: '6', label: 'Mutasi & Promosi', short: 'Mutasi', icon: ArrowUpDown, roles: ['hr_admin', 'manager', 'employee'], badge: pendingMutations },
+    { to: '/mutations', step: '6', label: 'Mutasi & Promosi', short: 'Mutasi', icon: ArrowUpDown, roles: ['hr_admin', 'manager', 'employee'], badge: scopedBadges.mutations },
     { to: '/payroll', step: '7', label: session.role === 'employee' ? 'Slip Gaji Saya' : 'Payroll 2026', short: 'Payroll', icon: Wallet, roles: ['hr_admin', 'employee'] },
     { to: '/offboarding', step: '8', label: 'Offboarding', short: 'Exit', icon: LogOut, roles: ['hr_admin', 'manager', 'employee'] },
     { to: '/settings', label: 'Audit UU PDP & Setting', short: 'Audit', icon: Shield, roles: ['hr_admin'] },
@@ -75,24 +106,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const visibleNav = allNavItems.filter((item) => item.roles.includes(session.role));
 
-  const mobileBottomNav = visibleNav.filter((n) =>
-    session.role === 'employee'
-      ? ['/', '/attendance', '/leave', '/kpi', '/payroll'].includes(n.to)
-      : ['/', '/onboarding', '/attendance', '/leave', '/payroll'].includes(n.to)
-  ).slice(0, 5);
-
-  const handleSwitchRole = (role: HrisRole) => {
-    loginAsRole(role);
-    if (role === 'manager' && location.pathname === '/payroll') {
-      navigate('/');
-    }
-    if (role !== 'hr_admin' && location.pathname === '/settings') {
-      navigate('/');
-    }
-    if (role === 'employee' && location.pathname === '/recruitment') {
-      navigate('/');
-    }
-  };
+  const mobileBottomNav = visibleNav
+    .filter((n) =>
+      session.role === 'employee'
+        ? ['/', '/attendance', '/leave', '/kpi', '/payroll'].includes(n.to)
+        : session.role === 'manager'
+        ? ['/', '/onboarding', '/attendance', '/leave', '/kpi'].includes(n.to)
+        : ['/', '/onboarding', '/attendance', '/leave', '/payroll'].includes(n.to)
+    )
+    .slice(0, 5);
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#0D0C1D] text-[#F5F4FF] hris-grid-bg">
@@ -112,7 +134,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <a
             href="https://h-one-pos.vercel.app"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[10px] font-bold text-[#34D399] hover:underline"
           >
             <span>H One Suite: Buka H One POS</span>
@@ -179,36 +201,27 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* RBAC Quick Role Switcher */}
+        {/* Authenticated Session Footer (Switch role requires PIN verification via Login Gate) */}
         <div className="p-3 border-t border-[#272350] bg-[#161330] space-y-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-xs font-extrabold text-white truncate">{session.fullName}</div>
               <div className="text-[10px] text-[#8C88B8] truncate">{session.position}</div>
             </div>
-            <button
-              onClick={logout}
-              title="Buka Layar Pilih Peran"
-              className="p-1.5 rounded-lg text-[#9E9BC7] hover:bg-white/10 hover:text-white"
+            <span
+              title={session.authMode === 'server_verified' ? 'Sesi terverifikasi server (HMAC-SHA256)' : 'Mode PIN Offline'}
+              className="p-1.5 rounded-lg bg-[#34D399]/15 text-[#34D399] shrink-0"
             >
-              <UserCog className="w-4 h-4" />
-            </button>
+              <Lock className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <div className="grid grid-cols-3 gap-1">
-            {(['hr_admin', 'manager', 'employee'] as HrisRole[]).map((role) => (
-              <button
-                key={role}
-                onClick={() => handleSwitchRole(role)}
-                className={`text-[10px] py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
-                  session.role === role
-                    ? 'bg-[#34D399] text-[#0D0C1D]'
-                    : 'bg-[#0D0C1D] border border-[#2C2857] text-[#9E9BC7] hover:text-white'
-                }`}
-              >
-                {role === 'hr_admin' ? 'HR' : role === 'manager' ? 'Mgr' : 'ESS'}
-              </button>
-            ))}
-          </div>
+          <button
+            onClick={logout}
+            className="w-full py-2 px-3 rounded-xl bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-[11px] font-bold text-[#D7D4F5] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <UserCog className="w-3.5 h-3.5 text-[#7C72FF]" />
+            <span>Ganti Peran / Keluar</span>
+          </button>
         </div>
       </aside>
 
@@ -235,7 +248,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {visibleNav.find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to)))?.label ?? 'H One HRIS'}
               </h1>
               <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#1C1938] border border-[#2C2857] text-[#9E9BC7]">
-                PT H One Coffee & Eatery Group
+                {company?.name ?? 'PT H One Coffee & Eatery Group'}
               </span>
             </div>
           </div>
@@ -248,12 +261,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               onClick={logout}
               className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#1C1938] border border-[#2C2857] text-[#D7D4F5] hover:border-[#7C72FF] transition-colors cursor-pointer"
             >
-              Ganti Peran
+              Keluar
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-24 lg:pb-8 max-w-[1540px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-5 lg:p-6 pb-28 lg:pb-10 max-w-[1540px] w-full mx-auto">
           {children}
         </main>
       </div>
@@ -295,31 +308,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <img src="/logo-hone-light.png" alt="H ONE" className="h-5 w-auto" />
                 <span className="px-1.5 py-0.5 rounded bg-[#7C72FF] text-white font-extrabold text-[10px]">HRIS</span>
               </div>
-              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10" aria-label="Tutup Menu">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-3 border-b border-[#272350] bg-[#181533] space-y-2">
               <div className="text-xs font-extrabold">{session.fullName}</div>
-              <div className="grid grid-cols-3 gap-1">
-                {(['hr_admin', 'manager', 'employee'] as HrisRole[]).map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => {
-                      handleSwitchRole(r);
-                      setDrawerOpen(false);
-                    }}
-                    className={`text-[10px] py-1.5 rounded-lg font-bold ${
-                      session.role === r
-                        ? 'bg-[#34D399] text-[#0D0C1D]'
-                        : 'bg-[#0D0C1D] border border-[#2C2857] text-[#9E9BC7]'
-                    }`}
-                  >
-                    {DEMO_ACCOUNTS[r].role === 'hr_admin' ? 'HR' : r === 'manager' ? 'Mgr' : 'ESS'}
-                  </button>
-                ))}
-              </div>
+              <div className="text-[10px] text-[#8C88B8]">{session.position}</div>
+              <button
+                onClick={() => {
+                  setDrawerOpen(false);
+                  logout();
+                }}
+                className="w-full py-1.5 rounded-lg bg-[#0D0C1D] border border-[#2C2857] text-[11px] font-bold text-[#D7D4F5]"
+              >
+                Ganti Peran / Keluar
+              </button>
             </div>
 
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">

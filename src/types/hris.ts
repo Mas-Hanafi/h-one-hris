@@ -4,18 +4,20 @@ export type TerCategory = 'A' | 'B' | 'C';
 export type EmploymentType = 'PKWT' | 'PKWTT' | 'Probation';
 export type EmployeeLifecycleStatus = 'onboarding' | 'active' | 'offboarding' | 'exited';
 export type CandidateStage = 'applied' | 'screening' | 'interview' | 'offering' | 'hired' | 'rejected';
-export type LeaveType = 'annual' | 'sick' | 'special' | 'unpaid';
+export type LeaveType = 'annual' | 'sick' | 'maternity' | 'special' | 'unpaid';
+export type OvertimeDayType = 'workday' | 'holiday';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 export type MutationType = 'promotion' | 'transfer' | 'salary_adjustment' | 'demotion';
+export type OffboardingExitType = 'resign' | 'pkwt_end' | 'termination_efficiency';
 
 export interface Company {
   id: string;
   name: string;
   npwp: string;
   address: string;
-  jkkRate: number; // e.g., 0.0024 (0.24%)
+  jkkRate: number; // PP 44/2015: 0.0024 | 0.0054 | 0.0089 | 0.0127 | 0.0174
   bpjsKesCap: number; // Rp 12.000.000
-  bpjsJpCap: number; // Rp 11.086.300 (March 2026)
+  bpjsJpCap: number; // Rp 11.086.300 (Maret 2026)
   createdAt: string;
 }
 
@@ -40,16 +42,17 @@ export interface Employee {
   fullName: string;
   email: string;
   phone: string;
-  nik: string; // Masked in UI for non-HR
+  nik: string; // 16-digit NIK KTP — masked for non-HR
   npwp: string;
   bankName: string;
   bankAccount: string;
   department: string;
   position: string;
-  grade: string; // e.g., 'L1 Staff', 'L2 Senior', 'L3 Manager'
+  grade: string; // e.g., 'L1 Staf', 'L2 Senior', 'L3 Manager'
   role: HrisRole;
   managerId?: string | null;
   employmentType: EmploymentType;
+  contractEndDate?: string | null; // For PKWT (PP 35/2021 max 5 tahun)
   status: EmployeeLifecycleStatus;
   joinDate: string;
   ptkp: PtkpStatus;
@@ -108,7 +111,7 @@ export interface EmploymentHistory {
   companyId: string;
   employeeId: string;
   effectiveDate: string;
-  eventType: 'hire' | 'promotion' | 'transfer' | 'salary_adjustment' | 'exit';
+  eventType: 'hire' | 'promotion' | 'transfer' | 'salary_adjustment' | 'demotion' | 'exit';
   previousPosition?: string;
   newPosition: string;
   previousBranchName?: string;
@@ -134,6 +137,7 @@ export interface AttendanceLog {
   withinGeofence: boolean;
   isSimulatedLocation: boolean;
   selfieDataUrl?: string | null;
+  selfieObjectKey?: string | null;
   status: 'on_time' | 'late' | 'remote';
   lateMinutes: number;
   notes?: string;
@@ -174,6 +178,7 @@ export interface OvertimeRequest {
   employeeId: string;
   employeeName: string;
   date: string;
+  dayType?: OvertimeDayType;
   hours: number;
   reason: string;
   estimatedPay: number;
@@ -203,6 +208,7 @@ export interface KpiReview {
   finalScore: number;
   grade: 'A' | 'B' | 'C' | 'D';
   recommendedBonus: number;
+  bonusPaidRunId?: string | null;
   feedback: string;
   status: 'draft' | 'finalized';
   createdAt: string;
@@ -214,6 +220,7 @@ export interface MutationRequest {
   employeeId: string;
   employeeName: string;
   mutationType: MutationType;
+  proposedById?: string;
   proposedByName: string;
   currentBranchId: string;
   newBranchId: string;
@@ -243,14 +250,17 @@ export interface PayrollItem {
   position: string;
   bankName: string;
   bankAccount: string;
+  npwp?: string;
   ptkp: PtkpStatus;
   terCategory: TerCategory;
   terRatePct: number;
+  taxMethod?: 'TER' | 'PASAL_17_DEC';
   baseSalary: number;
   fixedAllowance: number;
   overtimeHours: number;
   overtimePay: number;
   kpiBonus: number;
+  thrAmount?: number;
   unpaidLeaveDays: number;
   unpaidLeaveDeduction: number;
   // BPJS Company
@@ -276,6 +286,8 @@ export interface PayrollRun {
   companyId: string;
   period: string; // YYYY-MM e.g. '2026-11'
   periodLabel: string; // e.g. 'November 2026'
+  taxMethod?: 'TER' | 'PASAL_17_DEC';
+  includesThr?: boolean;
   status: 'draft' | 'finalized';
   employeeCount: number;
   totalGross: number;
@@ -291,10 +303,12 @@ export interface PayrollRun {
 export interface OffboardingCase {
   id: string;
   companyId: string;
+  branchId?: string;
   employeeId: string;
   employeeName: string;
   department: string;
   position: string;
+  exitType?: OffboardingExitType;
   reason: string;
   lastWorkingDate: string;
   assetReturned: boolean;
@@ -303,6 +317,8 @@ export interface OffboardingCase {
   remainingLeaveDays: number;
   leaveEncashmentPay: number;
   proratedFinalSalary: number;
+  pkwtCompensationPay?: number;
+  severancePay?: number;
   totalFinalPay: number;
   status: 'in_progress' | 'completed';
   completedAt?: string | null;

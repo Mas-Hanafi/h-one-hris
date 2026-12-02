@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Clock,
@@ -21,10 +21,12 @@ export const AttendancePage: React.FC = () => {
   const activeBranchFilter = useAuthStore((s) => s.activeBranchFilter);
   const today = todayYmd();
 
-  const [locationMode, setLocationMode] = useState<'sim_in' | 'sim_out' | 'gps'>('sim_in');
-  const [pdpAgreed, setPdpAgreed] = useState(true);
+  const [locationMode, setLocationMode] = useState<'gps' | 'sim_in' | 'sim_out'>('sim_in');
+  const [pdpAgreed, setPdpAgreed] = useState(false);
+  const [pdpInitialized, setPdpInitialized] = useState(false);
   const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -36,6 +38,28 @@ export const AttendancePage: React.FC = () => {
   const myEmp = employees.find((e) => e.id === session.employeeId);
   const myBranch = branches.find((b) => b.id === (myEmp?.branchId ?? session.branchId)) ?? branches[0];
   const myTodayLog = logs.find((l) => l.employeeId === session.employeeId && l.date === today);
+
+  // Explicit opt-in per UU PDP No. 27/2022 Pasal 20: only pre-checked if employee already gave consent
+  useEffect(() => {
+    if (myEmp && !pdpInitialized) {
+      setPdpAgreed(Boolean(myEmp.pdpConsentAccepted));
+      setPdpInitialized(true);
+    }
+  }, [myEmp, pdpInitialized]);
+
+  // Ensure camera hardware stream is ALWAYS released when leaving page
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCameraActive(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    };
+  }, []);
 
   const visibleLogs = logs.filter((l) => {
     if (session.role === 'employee') return l.employeeId === session.employeeId;
@@ -63,12 +87,6 @@ export const AttendancePage: React.FC = () => {
     }
   };
 
-  const stopCamera = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    setCameraActive(false);
-  };
-
   const captureSelfie = () => {
     const video = videoRef.current;
     if (!video) return;
@@ -93,22 +111,26 @@ export const AttendancePage: React.FC = () => {
     }
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error('Browser tidak mendukung Geolocation API'));
+        reject(new Error('Browser tidak mendukung Geolocation API.'));
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, simulated: false }),
-        () => reject(new Error('Izin GPS ditolak browser. Gunakan mode Simulasi Lokasi untuk pengujian.'))
+        () => reject(new Error('Izin GPS ditolak browser. Aktifkan lokasi perangkat atau gunakan Mode Uji Simulasi.'))
       );
     });
   };
 
   const handleClockIn = async () => {
-    if (!myEmp || !myBranch) return;
+    if (!myEmp || !myBranch || submitting) return;
     if (!pdpAgreed) {
-      setStatusMsg({ type: 'err', text: 'Mohon setujui pernyataan privasi UU PDP terlebih dahulu.' });
+      setStatusMsg({
+        type: 'err',
+        text: 'Wajib mencentang persetujuan eksplisit UU PDP sebelum melakukan absensi GPS/selfie.',
+      });
       return;
     }
+    setSubmitting(true);
     try {
       const coords = await resolveCoords();
       const distance = haversineDistanceMeters(
@@ -158,11 +180,12 @@ export const AttendancePage: React.FC = () => {
         withinGeofence: true,
         isSimulatedLocation: coords.simulated,
         selfieDataUrl,
+        selfieObjectKey,
         status: (lateMinutes > 0 ? 'late' : 'on_time') as 'late' | 'on_time',
         lateMinutes,
       };
       await db.attendanceLogs.put(logRecord);
-      void syncAttendanceToNeon({ ...logRecord, selfieObjectKey });
+      await syncAttendanceToNeon({ ...logRecord, selfieObjectKey });
 
       await db.employees.update(myEmp.id, { pdpConsentAccepted: true });
       await writeAuditLog({
@@ -170,26 +193,58 @@ export const AttendancePage: React.FC = () => {
         actorName: myEmp.fullName,
         actorRole: session.role,
         module: 'Absensi',
-        action: 'CLOCK_IN_GPS',
+        action: coords.simulated ? 'CLOCK_IN_SIMULATED_TEST' : 'CLOCK_IN_GPS',
         targetName: myBranch.name,
-        detail: `Clock-in valid dalam radius (${distance}m / maks ${myBranch.geofenceRadiusMeters}m).`,
+        detail: `Clock-in dalam radius (${distance}m / maks ${myBranch.geofenceRadiusMeters}m)${coords.simulated ? ' [MODE UJI SIMULASI]' : ' [GPS ASLI]'}.`,
       });
       setStatusMsg({
         type: 'ok',
-        text: `Clock-in berhasil! Jarak ${distance}m di dalam geofence ${myBranch.name}.`,
+        text: `Clock-in berhasil! Jarak ${distance}m di dalam geofence ${myBranch.name}${coords.simulated ? ' (Mode Uji Simulasi).' : '.'}`,
       });
     } catch (err) {
       setStatusMsg({
         type: 'err',
         text: err instanceof Error ? err.message : 'Gagal mengambil koordinat GPS.',
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleClockOut = async () => {
-    if (!myTodayLog) return;
-    await db.attendanceLogs.update(myTodayLog.id, { clockOutAt: new Date().toISOString() });
-    setStatusMsg({ type: 'ok', text: 'Clock-out berhasil dicatat!' });
+    if (!myTodayLog || !myEmp || submitting) return;
+    setSubmitting(true);
+    try {
+      const clockOutIso = new Date().toISOString();
+      await db.attendanceLogs.update(myTodayLog.id, { clockOutAt: clockOutIso });
+      await syncAttendanceToNeon({
+        id: myTodayLog.id,
+        companyId: myTodayLog.companyId,
+        branchId: myTodayLog.branchId,
+        employeeId: myTodayLog.employeeId,
+        employeeName: myTodayLog.employeeName,
+        date: myTodayLog.date,
+        clockInAt: myTodayLog.clockInAt,
+        clockOutAt: clockOutIso,
+        distanceMeters: myTodayLog.distanceMeters,
+        withinGeofence: myTodayLog.withinGeofence,
+        status: myTodayLog.status,
+        lateMinutes: myTodayLog.lateMinutes,
+        selfieObjectKey: myTodayLog.selfieObjectKey ?? null,
+      });
+      await writeAuditLog({
+        companyId: myEmp.companyId,
+        actorName: myEmp.fullName,
+        actorRole: session.role,
+        module: 'Absensi',
+        action: 'CLOCK_OUT_GPS',
+        targetName: myBranch?.name ?? '-',
+        detail: `Clock-out tercatat pada ${formatTime(clockOutIso)} dan disinkronkan ke Lakebase Postgres.`,
+      });
+      setStatusMsg({ type: 'ok', text: 'Clock-out berhasil dicatat & disinkronkan ke cloud!' });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -201,7 +256,7 @@ export const AttendancePage: React.FC = () => {
           </div>
           <h2 className="text-xl font-extrabold text-white">Clock-In via Aplikasi (Geofencing Haversine)</h2>
           <p className="text-xs text-[#9E9BC7]">
-            Validasi koordinat terhadap radius kantor ({myBranch?.geofenceRadiusMeters ?? 120}m), dukungan kamera selfie (Neon Object Storage), dan kepatuhan UU PDP.
+            Validasi koordinat terhadap radius kantor ({myBranch?.geofenceRadiusMeters ?? 120}m), dukungan kamera selfie (Neon Object Storage), dan persetujuan eksplisit UU PDP.
           </p>
         </div>
         <NeonAttendanceLiveBadge />
@@ -226,14 +281,16 @@ export const AttendancePage: React.FC = () => {
             </span>
           </div>
 
-          {/* Location Mode Switcher for easy Desktop & Mobile testing */}
+          {/* Location Mode Switcher */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-[#9E9BC7]">Mode Lokasi (Uji Geofencing):</div>
+            <div className="text-[11px] font-bold text-[#9E9BC7]">
+              Sumber Koordinat (Mode Simulasi ditandai di Audit Log):
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { id: 'sim_in', label: 'Dalam Radius (~18m)' },
-                { id: 'sim_out', label: 'Luar Radius (~480m)' },
-                { id: 'gps', label: 'GPS Asli HP' },
+                { id: 'gps', label: 'GPS Asli Perangkat' },
+                { id: 'sim_in', label: 'Uji Dalam Radius' },
+                { id: 'sim_out', label: 'Uji Luar Radius' },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -251,7 +308,7 @@ export const AttendancePage: React.FC = () => {
             </div>
           </div>
 
-          {/* UU PDP Consent */}
+          {/* UU PDP Explicit Opt-In Consent */}
           <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#0D0C1D] border border-[#2C2857] text-[11px] text-[#B8B5DC] cursor-pointer">
             <input
               type="checkbox"
@@ -261,7 +318,7 @@ export const AttendancePage: React.FC = () => {
             />
             <span>
               <strong className="text-[#34D399] inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Persetujuan UU PDP:
+                <ShieldCheck className="w-3.5 h-3.5" /> Persetujuan Eksplisit UU PDP (Pasal 20):
               </strong>{' '}
               Saya menyetujui pengambilan koordinat GPS & foto selfie hanya untuk validasi kehadiran perusahaan (retensi otomatis 90 hari).
             </span>
@@ -283,19 +340,21 @@ export const AttendancePage: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {!myTodayLog ? (
               <button
+                disabled={submitting}
                 onClick={() => void handleClockIn()}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#34D399] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#2BC089] flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#34D399] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#2BC089] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Clock className="w-4 h-4" />
-                Clock-In Sekarang
+                {submitting ? 'Memproses...' : 'Clock-In Sekarang'}
               </button>
             ) : !myTodayLog.clockOutAt ? (
               <button
+                disabled={submitting}
                 onClick={() => void handleClockOut()}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#FB7185] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#F45973] flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#FB7185] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#F45973] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
-                Clock-Out (Masuk {formatTime(myTodayLog.clockInAt)})
+                {submitting ? 'Menyimpan...' : `Clock-Out (Masuk ${formatTime(myTodayLog.clockInAt)})`}
               </button>
             ) : (
               <div className="flex-1 py-3 px-4 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] text-xs font-extrabold text-center">
@@ -313,13 +372,13 @@ export const AttendancePage: React.FC = () => {
               <div className="flex gap-2">
                 <button
                   onClick={captureSelfie}
-                  className="px-4 py-2 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold"
+                  className="px-4 py-2 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold cursor-pointer"
                 >
                   Ambil Foto
                 </button>
                 <button
                   onClick={stopCamera}
-                  className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold"
+                  className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -330,7 +389,7 @@ export const AttendancePage: React.FC = () => {
               <img src={selfieDataUrl} alt="Selfie Absensi" className="w-40 h-40 rounded-2xl object-cover border-2 border-[#34D399]" />
               <button
                 onClick={() => setSelfieDataUrl(null)}
-                className="text-xs font-bold text-[#FB7185] hover:underline"
+                className="text-xs font-bold text-[#FB7185] hover:underline cursor-pointer"
               >
                 Hapus / Foto Ulang
               </button>
@@ -342,7 +401,7 @@ export const AttendancePage: React.FC = () => {
               </div>
               <div className="text-xs font-bold text-white">Verifikasi Selfie (Opsional)</div>
               <div className="text-[11px] text-[#8C88B8] max-w-xs">
-                Aktifkan kamera depan untuk melampirkan bukti kehadiran pada log absensi.
+                Aktifkan kamera depan untuk melampirkan bukti kehadiran pada private bucket Neon Object Storage.
               </div>
               <button
                 onClick={() => void startCamera()}
@@ -356,7 +415,7 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* Attendance Log Table */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
+      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3 mb-4">
         <h3 className="font-extrabold text-sm text-white">Rekap Kehadiran ({visibleLogs.length})</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -378,14 +437,16 @@ export const AttendancePage: React.FC = () => {
                     )}
                     <span>{l.employeeName}</span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-[11px]">{l.date}</td>
-                  <td className="py-2.5 px-3 font-mono text-[11px]">
+                  <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">{l.date}</td>
+                  <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
                     {formatTime(l.clockInAt)} – {formatTime(l.clockOutAt)}
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-[11px] text-[#34D399] tabular-nums">
-                    {l.distanceMeters}m {l.isSimulatedLocation ? '(Sim)' : '(GPS)'}
+                  <td className="py-2.5 px-3 font-mono text-[11px] tabular-nums whitespace-nowrap">
+                    <span className={l.isSimulatedLocation ? 'text-[#FBBF24]' : 'text-[#34D399]'}>
+                      {l.distanceMeters}m {l.isSimulatedLocation ? '(Simulasi Uji)' : '(GPS Asli)'}
+                    </span>
                   </td>
-                  <td className="py-2.5 pl-3">
+                  <td className="py-2.5 pl-3 whitespace-nowrap">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         l.status === 'on_time'
