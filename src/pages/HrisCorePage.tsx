@@ -60,7 +60,6 @@ export const HrisCorePage: React.FC = () => {
   const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches]);
   const empBranchMap = useMemo(() => new Map(employees.map((e) => [e.id, e.branchId])), [employees]);
 
-  // Strict RBAC scope predicate (zero company-wide leaks to Manager / ESS)
   const inScope = useMemo(() => {
     return (employeeId: string, branchId?: string) => {
       if (session.role === 'employee') return employeeId === session.employeeId;
@@ -231,29 +230,29 @@ export const HrisCorePage: React.FC = () => {
     <div className="space-y-6">
       {/* Employee Self-Service Mobile-First Hero */}
       {session.role === 'employee' && myEmployee && (
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#1C1842] via-[#15132B] to-[#11192D] border border-[#7C72FF]/40 space-y-4">
+        <div className="p-6 rounded-[28px] bg-gradient-to-br from-[#FFE4C7] via-[#FFF1E1] to-[#FFFBF7] border-2 border-[#FDBA74] space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#34D399]/15 text-[#34D399]">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#7F1D1D] text-[#FFF7ED]">
                 Employee Self-Service (ESS)
               </span>
-              <h2 className="text-xl font-extrabold text-white mt-2">
+              <h2 className="text-xl font-extrabold text-[#7F1D1D] mt-2">
                 Halo, {myEmployee.fullName}
               </h2>
-              <p className="text-xs text-[#9E9BC7]">
+              <p className="text-xs text-[#7C4A3A]">
                 {myEmployee.position} • {branchMap.get(myEmployee.branchId)?.name}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => navigate('/attendance')}
-                className="px-4 py-2.5 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
               >
                 {myTodayAttendance ? 'Lihat Absensi Hari Ini' : 'Clock-In GPS Sekarang'}
               </button>
               <button
                 onClick={() => navigate('/leave')}
-                className="px-4 py-2.5 rounded-xl bg-[#1C1938] border border-[#2C2857] text-white text-xs font-bold hover:border-[#7C72FF] cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[#FFFBF7] border border-[#FDBA74] text-[#7F1D1D] text-xs font-extrabold hover:bg-[#FFE4C7] cursor-pointer"
               >
                 Ajukan Cuti / Lembur
               </button>
@@ -261,27 +260,27 @@ export const HrisCorePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#0D0C1D]/70 border border-[#2C2857]">
-              <div className="text-[10px] text-[#8C88B8] uppercase font-bold">Saldo Cuti</div>
-              <div className="text-lg font-extrabold text-[#34D399] mt-1 tabular-nums">
+            <div className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC]">
+              <div className="text-[10px] text-[#7C4A3A] uppercase font-bold">Saldo Cuti</div>
+              <div className="text-lg font-extrabold text-[#DC2626] mt-1 tabular-nums">
                 {myEmployee.annualLeaveBalance} hari
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0D0C1D]/70 border border-[#2C2857]">
-              <div className="text-[10px] text-[#8C88B8] uppercase font-bold">Skor KPI</div>
-              <div className="text-lg font-extrabold text-[#7C72FF] mt-1 tabular-nums">
+            <div className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC]">
+              <div className="text-[10px] text-[#7C4A3A] uppercase font-bold">Skor KPI</div>
+              <div className="text-lg font-extrabold text-[#F97316] mt-1 tabular-nums">
                 {myEmployee.latestKpiScore ?? '—'} {myEmployee.latestKpiGrade ? `(Grade ${myEmployee.latestKpiGrade})` : ''}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0D0C1D]/70 border border-[#2C2857]">
-              <div className="text-[10px] text-[#8C88B8] uppercase font-bold">BPJS & Kontrak</div>
-              <div className="text-sm font-extrabold text-[#34D399] mt-1.5">
+            <div className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC]">
+              <div className="text-[10px] text-[#7C4A3A] uppercase font-bold">BPJS & Kontrak</div>
+              <div className="text-sm font-extrabold text-[#15803D] mt-1.5">
                 {myEmployee.bpjsRegistered ? 'TERDAFTAR' : 'PROSES'}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#0D0C1D]/70 border border-[#2C2857]">
-              <div className="text-[10px] text-[#8C88B8] uppercase font-bold">Slip Gaji Terakhir</div>
-              <div className="text-sm font-extrabold text-white mt-1.5 tabular-nums">
+            <div className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC]">
+              <div className="text-[10px] text-[#7C4A3A] uppercase font-bold">Slip Gaji Terakhir</div>
+              <div className="text-sm font-extrabold text-[#7F1D1D] mt-1.5 tabular-nums">
                 {myLatestPayslip ? formatIDR(myLatestPayslip.takeHomePay) : '—'}
               </div>
             </div>
@@ -289,64 +288,66 @@ export const HrisCorePage: React.FC = () => {
         </div>
       )}
 
-      {/* Visual Interactive 8-Step HRIS Flow + HRIS Core */}
-      <div className="p-4 sm:p-6 rounded-3xl bg-[#14122A]/95 border border-[#2B2659] space-y-5 shadow-2xl">
+      {/* Visual Interactive 8-Step HRIS Flow + HRIS Core (Material You) */}
+      <div className="p-5 sm:p-6 rounded-[32px] m3-card space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#8C88B8]">
+            <div className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#F97316]">
               ALUR DATA HRIS — SATU SUMBER DATA KARYAWAN
             </div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#7F1D1D] mt-0.5">
               HRIS Core Command Center
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start">
             <NeonAttendanceLiveBadge />
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] whitespace-nowrap">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               PMK 168/2023 • BPJS 2026 • UU PDP
             </span>
           </div>
         </div>
 
-        {/* Steps 1-4 (Dynamic grid columns to eliminate orphan cards) */}
-        <div className={`grid gap-3 ${lifecycleTop.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
+        {/* Steps 1-4 */}
+        <div className={`grid gap-3.5 ${lifecycleTop.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
           {lifecycleTop.map((s) => {
             const Icon = s.icon;
             return (
               <button
                 key={s.step}
                 onClick={() => navigate(s.to)}
-                className={`relative text-left p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+                className={`relative text-left p-4 rounded-3xl border-2 transition-all cursor-pointer ${
                   s.active
-                    ? 'bg-[#1B193D] border-[#34D399] shadow-[0_0_24px_rgba(52,211,153,0.16)]'
-                    : 'bg-[#1A1736] border-[#2C2857] hover:border-[#7C72FF]'
+                    ? 'bg-[#FFE4C7] border-[#F97316] shadow-[0_10px_24px_-12px_rgba(249,115,22,0.4)]'
+                    : 'bg-[#FFF7ED] border-[#F4D7BC] hover:border-[#DC2626] hover:bg-[#FFE4C7]/55'
                 }`}
               >
                 <span
-                  className={`absolute -top-2.5 -left-2 w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
-                    s.active ? 'bg-[#34D399] text-[#0D0C1D]' : 'bg-[#7C72FF] text-white'
+                  className={`absolute -top-2.5 -left-2 w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shadow-sm ${
+                    s.active ? 'bg-[#F97316] text-white' : 'bg-[#7F1D1D] text-[#FFF7ED]'
                   }`}
                 >
                   {s.step}
                 </span>
-                <Icon className="w-4 h-4 text-[#B4AEFF] mb-2" />
-                <div className="font-extrabold text-sm text-white">{s.title}</div>
-                <div className="text-[11px] text-[#9E9BC7] mt-0.5">{s.sub}</div>
+                <div className="w-8 h-8 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC] flex items-center justify-center text-[#DC2626] mb-2">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="font-extrabold text-sm text-[#7F1D1D]">{s.title}</div>
+                <div className="text-[11px] text-[#7C4A3A] font-medium mt-0.5">{s.sub}</div>
               </button>
             );
           })}
         </div>
 
-        {/* Center Hub: HRIS Core Live Snapshot (Strictly RBAC Scoped) */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#1E1B42] border border-[#7C72FF]/50 space-y-3">
+        {/* Center Hub: HRIS Core Live Snapshot */}
+        <div className="p-5 rounded-[28px] bg-gradient-to-br from-[#7F1D1D] via-[#991B1B] to-[#B91C1C] text-[#FFF7ED] space-y-4 shadow-[0_16px_36px_-18px_rgba(127,29,29,0.55)]">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="font-extrabold text-sm text-white flex items-center gap-2">
-                <Database className="w-4 h-4 text-[#7C72FF]" />
+              <div className="font-extrabold text-base text-white flex items-center gap-2">
+                <Database className="w-4 h-4 text-[#FDBA74]" />
                 HRIS Core
               </div>
-              <div className="text-[11px] text-[#9E9BC7]">
+              <div className="text-[11px] text-[#FFE4C7]/90">
                 {session.role === 'employee'
                   ? 'Ringkasan data pribadi Anda yang tersinkron lintas seluruh modul HR'
                   : session.role === 'manager'
@@ -354,7 +355,7 @@ export const HrisCorePage: React.FC = () => {
                   : 'Satu sumber data karyawan — setiap perubahan di 8 modul otomatis sinkron di sini'}
               </div>
             </div>
-            <span className="text-xs font-extrabold text-[#34D399] tabular-nums whitespace-nowrap">
+            <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-[#FDBA74] text-[#7F1D1D] tabular-nums whitespace-nowrap">
               {roleScopedEmployees.length} Karyawan
             </span>
           </div>
@@ -404,12 +405,10 @@ export const HrisCorePage: React.FC = () => {
             ].map((tile) => (
               <div
                 key={tile.label}
-                className={`p-3 rounded-xl bg-[#0F0E22] border text-center ${
-                  tile.ok ? 'border-[#34D399]/35' : 'border-[#2C2857]'
-                }`}
+                className="p-3 rounded-2xl bg-[#FFF7ED]/12 backdrop-blur-sm border border-[#FDBA74]/25 text-center"
               >
-                <div className="text-[11px] text-[#9E9BC7] font-semibold">{tile.label}</div>
-                <div className={`text-xs font-extrabold mt-1 tabular-nums ${tile.ok ? 'text-[#34D399]' : 'text-[#8C88B8]'}`}>
+                <div className="text-[11px] text-[#FFE4C7] font-semibold">{tile.label}</div>
+                <div className={`text-xs font-extrabold mt-1 tabular-nums ${tile.ok ? 'text-[#FDBA74]' : 'text-[#FFE4C7]/75'}`}>
                   {tile.value}
                 </div>
               </div>
@@ -417,39 +416,41 @@ export const HrisCorePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Steps 5-8 (Dynamic grid columns to eliminate orphan cards) */}
-        <div className={`grid gap-3 ${lifecycleBottom.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
+        {/* Steps 5-8 */}
+        <div className={`grid gap-3.5 ${lifecycleBottom.length === 3 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
           {lifecycleBottom.map((s) => {
             const Icon = s.icon;
             return (
               <button
                 key={s.step}
                 onClick={() => navigate(s.to)}
-                className="relative text-left p-4 rounded-2xl bg-[#1A1736] border-2 border-[#2C2857] hover:border-[#7C72FF] transition-all cursor-pointer"
+                className="relative text-left p-4 rounded-3xl bg-[#FFF7ED] border-2 border-[#F4D7BC] hover:border-[#DC2626] hover:bg-[#FFE4C7]/55 transition-all cursor-pointer"
               >
-                <span className="absolute -top-2.5 -left-2 w-6 h-6 rounded-full bg-[#7C72FF] text-white text-[11px] font-extrabold flex items-center justify-center">
+                <span className="absolute -top-2.5 -left-2 w-6 h-6 rounded-full bg-[#7F1D1D] text-[#FFF7ED] text-[11px] font-extrabold flex items-center justify-center shadow-sm">
                   {s.step}
                 </span>
-                <Icon className="w-4 h-4 text-[#B4AEFF] mb-2" />
-                <div className="font-extrabold text-sm text-white">{s.title}</div>
-                <div className="text-[11px] text-[#9E9BC7] mt-0.5">{s.sub}</div>
+                <div className="w-8 h-8 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC] flex items-center justify-center text-[#F97316] mb-2">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="font-extrabold text-sm text-[#7F1D1D]">{s.title}</div>
+                <div className="text-[11px] text-[#7C4A3A] font-medium mt-0.5">{s.sub}</div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Neon AI Gateway: AI People Analytics Advisor */}
+      {/* People Analytics Advisor */}
       {isNeonHrisConfigured && session.role !== 'employee' && (
-        <div className="p-5 rounded-2xl bg-gradient-to-r from-[#1D1846] to-[#15132B] border border-[#7C72FF]/40 space-y-3">
+        <div className="p-5 rounded-[28px] bg-gradient-to-r from-[#FFE4C7] via-[#FFF1E1] to-[#FFFBF7] border border-[#FDBA74] space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#7C72FF] text-white flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#F97316] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-sm text-white">AI People Analytics Advisor (Neon AI Gateway)</h3>
-                <p className="text-[11px] text-[#9E9BC7]">
+                <h3 className="font-extrabold text-sm text-[#7F1D1D]">People Analytics Advisor (Neon AI Gateway)</h3>
+                <p className="text-[11px] text-[#7C4A3A]">
                   Analisa otomatis kehadiran, beban cuti, skor KPI, dan tren payroll dari HRIS Core via Neon AI Gateway.
                 </p>
               </div>
@@ -457,30 +458,30 @@ export const HrisCorePage: React.FC = () => {
             <button
               onClick={() => void handleRunHrAdvisor()}
               disabled={aiLoading}
-              className="px-4 py-2 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] disabled:opacity-60 self-start sm:self-auto shrink-0 cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] disabled:opacity-60 self-start sm:self-auto shrink-0 cursor-pointer shadow-sm"
             >
-              {aiLoading ? 'Menganalisa...' : 'Analisa People AI'}
+              {aiLoading ? 'Menganalisa...' : 'Analisa People'}
             </button>
           </div>
 
           {aiAdvisor && (
-            <div className="p-3.5 rounded-xl bg-[#0D0C1D]/80 border border-[#2C2857] text-xs space-y-2">
+            <div className="p-4 rounded-2xl bg-[#FFFBF7] border border-[#F4D7BC] text-xs space-y-2">
               {aiAdvisor.status === 'completed' ? (
                 <>
-                  <div className="text-[10px] font-mono text-[#34D399]">Model: {aiAdvisor.model}</div>
-                  <div className="whitespace-pre-line text-[#E2E0FF] leading-relaxed">{aiAdvisor.insight}</div>
+                  <div className="text-[10px] font-mono text-[#15803D] font-bold">Model: {aiAdvisor.model}</div>
+                  <div className="whitespace-pre-line text-[#2B1210] leading-relaxed">{aiAdvisor.insight}</div>
                 </>
               ) : aiAdvisor.status === 'credits_required' ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[#D7D4F5]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[#6B3E2E]">
                   <span>
-                    <strong className="text-[#34D399]">Neon AI Gateway Terhubung</strong> ({aiAdvisor.catalogCount} model ditemukan di katalog), namun akun belum memiliki AI Gateway credits.
+                    <strong className="text-[#15803D]">Neon AI Gateway Terhubung</strong> ({aiAdvisor.catalogCount} model ditemukan di katalog), namun akun belum memiliki AI Gateway credits.
                   </span>
                   {aiAdvisor.recoveryUrl && (
                     <a
                       href={aiAdvisor.recoveryUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#7C72FF] text-white font-bold"
+                      className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#DC2626] text-white font-bold"
                     >
                       Tambah Credits
                       <ExternalLink className="w-3 h-3" />
@@ -488,30 +489,30 @@ export const HrisCorePage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="text-[#FB7185]">{aiAdvisor.message || 'Gagal menghubungi Neon AI Gateway.'}</div>
+                <div className="text-[#DC2626] font-bold">{aiAdvisor.message || 'Gagal menghubungi Neon AI Gateway.'}</div>
               )}
             </div>
           )}
         </div>
       )}
 
-      {/* Employee Master Directory Table (Single Source of Truth) */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-4">
+      {/* Employee Master Directory Table */}
+      <div className="p-5 sm:p-6 rounded-[28px] m3-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-extrabold text-base text-white">Direktori Karyawan (HRIS Core)</h3>
-            <p className="text-xs text-[#8C88B8]">
+            <h3 className="font-extrabold text-base text-[#7F1D1D]">Direktori Karyawan (HRIS Core)</h3>
+            <p className="text-xs text-[#7C4A3A]">
               Klik baris karyawan untuk membuka profil 360° (Kontrak, BPJS, Saldo Cuti, KPI, & Riwayat Karir Effective-Dated).
             </p>
           </div>
           {session.role !== 'employee' && (
-            <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-[#8C88B8] absolute left-3 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-68">
+              <Search className="w-4 h-4 text-[#7C4A3A] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama, ID, jabatan..."
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] pl-9 pr-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#7C72FF]/50"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] pl-10 pr-4 py-2 text-xs text-[#2B1210] placeholder:text-[#9A6B5C] focus:outline-none focus:ring-2 focus:ring-[#DC2626]/35"
               />
             </div>
           )}
@@ -520,7 +521,7 @@ export const HrisCorePage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#272350] text-[#8C88B8]">
+              <tr className="border-b border-[#F4D7BC] text-[#7C4A3A]">
                 <th className="py-2.5 pr-3">Karyawan</th>
                 <th className="py-2.5 px-3">Jabatan & Cabang</th>
                 <th className="py-2.5 px-3">Status</th>
@@ -530,35 +531,35 @@ export const HrisCorePage: React.FC = () => {
                 {session.role === 'hr_admin' && <th className="py-2.5 pl-3 text-right">Gaji Pokok</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#221E45]">
+            <tbody className="divide-y divide-[#F7E3D0]">
               {scopedEmployees.map((emp) => (
                 <tr
                   key={emp.id}
                   onClick={() => handleOpenProfile(emp.id)}
-                  className="hover:bg-[#1E1B3E]/70 cursor-pointer transition-colors"
+                  className="hover:bg-[#FFE4C7]/45 cursor-pointer transition-colors"
                 >
                   <td className="py-3 pr-3">
-                    <div className="font-bold text-white">{emp.fullName}</div>
-                    <div className="text-[10px] font-mono text-[#8C88B8]">
+                    <div className="font-extrabold text-[#2B1210]">{emp.fullName}</div>
+                    <div className="text-[10px] font-mono text-[#7C4A3A]">
                       {emp.employeeCode} • {emp.ptkp} • {emp.employmentType}
                     </div>
                   </td>
                   <td className="py-3 px-3">
-                    <div className="font-semibold text-[#E2E0FF]">{emp.position}</div>
-                    <div className="text-[10px] text-[#8C88B8]">
+                    <div className="font-bold text-[#7F1D1D]">{emp.position}</div>
+                    <div className="text-[10px] text-[#7C4A3A]">
                       {branchMap.get(emp.branchId)?.name ?? '-'}
                     </div>
                   </td>
                   <td className="py-3 px-3">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         emp.status === 'active'
-                          ? 'bg-[#34D399]/15 text-[#34D399]'
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
                           : emp.status === 'onboarding'
-                          ? 'bg-[#7C72FF]/20 text-[#B4AEFF]'
+                          ? 'bg-[#FFE4C7] text-[#9A3412]'
                           : emp.status === 'offboarding'
-                          ? 'bg-[#F59E0B]/15 text-[#FBBF24]'
-                          : 'bg-[#FB7185]/15 text-[#FB7185]'
+                          ? 'bg-[#FFEDD5] text-[#C2410C]'
+                          : 'bg-[#FEE2E2] text-[#991B1B]'
                       }`}
                     >
                       {emp.status}
@@ -566,25 +567,25 @@ export const HrisCorePage: React.FC = () => {
                   </td>
                   <td className="py-3 px-3">
                     <div className="flex gap-1 text-[10px] font-bold">
-                      <span className={`px-1.5 py-0.5 rounded ${emp.contractSigned ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-white/5 text-[#8C88B8]'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${emp.contractSigned ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFF2E4] text-[#7C4A3A]'}`}>
                         Kontrak
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded ${emp.workAccountActive ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-white/5 text-[#8C88B8]'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${emp.workAccountActive ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFF2E4] text-[#7C4A3A]'}`}>
                         Akun
                       </span>
-                      <span className={`px-1.5 py-0.5 rounded ${emp.bpjsRegistered ? 'bg-[#34D399]/15 text-[#34D399]' : 'bg-[#F59E0B]/15 text-[#FBBF24]'}`}>
+                      <span className={`px-2 py-0.5 rounded-full ${emp.bpjsRegistered ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FFE4C7] text-[#C2410C]'}`}>
                         BPJS
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 px-3 text-center font-bold tabular-nums text-[#34D399]">
+                  <td className="py-3 px-3 text-center font-extrabold tabular-nums text-[#DC2626]">
                     {emp.annualLeaveBalance} hr
                   </td>
-                  <td className="py-3 px-3 text-center font-bold tabular-nums">
+                  <td className="py-3 px-3 text-center font-extrabold tabular-nums text-[#7F1D1D]">
                     {emp.latestKpiScore ? `${emp.latestKpiScore} (${emp.latestKpiGrade})` : '—'}
                   </td>
                   {session.role === 'hr_admin' && (
-                    <td className="py-3 pl-3 text-right font-extrabold tabular-nums text-white whitespace-nowrap">
+                    <td className="py-3 pl-3 text-right font-extrabold tabular-nums text-[#7F1D1D] whitespace-nowrap">
                       {formatIDR(emp.baseSalary)}
                     </td>
                   )}
@@ -595,27 +596,27 @@ export const HrisCorePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Employee 360° Profile Drawer (Reactive + UU PDP PII Masking & Reveal Audit) */}
+      {/* Employee 360° Profile Drawer */}
       {selectedEmp && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] flex justify-end">
-          <div className="w-full max-w-lg bg-[#14122A] border-l border-[#2C2857] h-full overflow-y-auto p-5 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#272350] pb-4">
+        <div className="fixed inset-0 z-50 bg-[#7F1D1D]/30 backdrop-blur-[2px] flex justify-end">
+          <div className="w-full max-w-lg bg-[#FFFBF7] border-l border-[#F4D7BC] h-full overflow-y-auto p-6 space-y-5 shadow-2xl rounded-l-[28px]">
+            <div className="flex items-start justify-between gap-3 border-b border-[#F4D7BC] pb-4">
               <div>
-                <div className="text-[10px] font-mono text-[#7C72FF] font-bold">
+                <div className="text-[10px] font-mono text-[#DC2626] font-extrabold">
                   {selectedEmp.employeeCode} • {selectedEmp.employmentType}
                 </div>
-                <h3 className="text-lg font-extrabold text-white mt-0.5">{selectedEmp.fullName}</h3>
-                <div className="text-xs text-[#9E9BC7]">
+                <h3 className="text-lg font-extrabold text-[#7F1D1D] mt-0.5">{selectedEmp.fullName}</h3>
+                <div className="text-xs text-[#7C4A3A]">
                   {selectedEmp.position} ({selectedEmp.grade}) • {branchMap.get(selectedEmp.branchId)?.name}
                 </div>
               </div>
-              <button onClick={() => setSelectedEmpId(null)} className="p-1.5 rounded-xl hover:bg-white/10" aria-label="Tutup Profil">
+              <button onClick={() => setSelectedEmpId(null)} className="p-2 rounded-full hover:bg-[#FFE4C7] text-[#7F1D1D]" aria-label="Tutup Profil">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* 3-Pillar Onboarding Status */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               {[
                 { label: 'KONTRAK', val: selectedEmp.contractSigned ? 'Ditandatangani' : 'Belum', ok: selectedEmp.contractSigned },
                 { label: 'AKUN KERJA', val: selectedEmp.workAccountActive ? 'Aktif' : 'Nonaktif', ok: selectedEmp.workAccountActive },
@@ -623,12 +624,12 @@ export const HrisCorePage: React.FC = () => {
               ].map((p) => (
                 <div
                   key={p.label}
-                  className={`p-3 rounded-xl border ${
-                    p.ok ? 'border-[#34D399]/50 bg-[#34D399]/10' : 'border-[#2C2857] bg-[#0D0C1D]'
+                  className={`p-3 rounded-2xl border ${
+                    p.ok ? 'border-[#BBF7D0] bg-[#DCFCE7]/70' : 'border-[#FDBA74] bg-[#FFF7ED]'
                   }`}
                 >
-                  <div className="text-[9px] font-bold tracking-wider text-[#8C88B8]">{p.label}</div>
-                  <div className={`text-xs font-extrabold mt-1 flex items-center gap-1 ${p.ok ? 'text-[#34D399]' : 'text-[#FBBF24]'}`}>
+                  <div className="text-[9px] font-bold tracking-wider text-[#7C4A3A]">{p.label}</div>
+                  <div className={`text-xs font-extrabold mt-1 flex items-center gap-1 ${p.ok ? 'text-[#15803D]' : 'text-[#C2410C]'}`}>
                     {p.ok && <CheckCircle2 className="w-3 h-3 shrink-0" />}
                     {p.val}
                   </div>
@@ -636,10 +637,10 @@ export const HrisCorePage: React.FC = () => {
               ))}
             </div>
 
-            {/* Sensitive PII (Masked by default per UU PDP No. 27/2022) */}
-            <div className="p-4 rounded-2xl bg-[#0D0C1D] border border-[#272350] space-y-2.5 text-xs">
+            {/* Sensitive PII */}
+            <div className="p-4 rounded-3xl bg-[#FFF7ED] border border-[#F4D7BC] space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF] flex items-center gap-1.5">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626] flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5" />
                   Data Identitas & Pajak (Terproteksi UU PDP)
                 </div>
@@ -647,7 +648,7 @@ export const HrisCorePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleToggleRevealPii()}
-                    className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg bg-[#1C1938] border border-[#2C2857] text-[#B4AEFF] hover:border-[#7C72FF] cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[10px] font-extrabold px-3 py-1 rounded-full bg-[#FFE4C7] text-[#7F1D1D] hover:bg-[#FDBA74] cursor-pointer"
                   >
                     {revealPii ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                     {revealPii ? 'Sembunyikan' : 'Tampilkan PII'}
@@ -655,58 +656,58 @@ export const HrisCorePage: React.FC = () => {
                 )}
               </div>
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <div><span className="text-[#8C88B8]">Email Kerja:</span><div className="font-mono text-[11px] truncate">{selectedEmp.email}</div></div>
+                <div><span className="text-[#7C4A3A]">Email Kerja:</span><div className="font-mono text-[11px] font-bold text-[#2B1210] truncate">{selectedEmp.email}</div></div>
                 <div>
-                  <span className="text-[#8C88B8]">No. HP:</span>
-                  <div className="font-mono text-[11px]">
+                  <span className="text-[#7C4A3A]">No. HP:</span>
+                  <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                     {revealPii && canRevealFullPii ? selectedEmp.phone : maskSensitive(selectedEmp.phone)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">NIK (KTP):</span>
-                  <div className="font-mono text-[11px]">
+                  <span className="text-[#7C4A3A]">NIK (KTP):</span>
+                  <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                     {revealPii && canRevealFullPii ? selectedEmp.nik : maskSensitive(selectedEmp.nik)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">NPWP:</span>
-                  <div className="font-mono text-[11px]">
+                  <span className="text-[#7C4A3A]">NPWP:</span>
+                  <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                     {revealPii && canRevealFullPii ? selectedEmp.npwp : maskSensitive(selectedEmp.npwp)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">BPJS Kesehatan:</span>
-                  <div className="font-mono text-[11px]">
+                  <span className="text-[#7C4A3A]">BPJS Kesehatan:</span>
+                  <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                     {revealPii && canRevealFullPii ? selectedEmp.bpjsKesNumber : maskSensitive(selectedEmp.bpjsKesNumber)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">BPJS TK:</span>
-                  <div className="font-mono text-[11px]">
+                  <span className="text-[#7C4A3A]">BPJS TK:</span>
+                  <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                     {revealPii && canRevealFullPii ? selectedEmp.bpjsTkNumber : maskSensitive(selectedEmp.bpjsTkNumber)}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">Status PTKP:</span>
-                  <div className="font-bold text-[#34D399]">{selectedEmp.ptkp}</div>
+                  <span className="text-[#7C4A3A]">Status PTKP:</span>
+                  <div className="font-extrabold text-[#DC2626]">{selectedEmp.ptkp}</div>
                 </div>
                 <div>
-                  <span className="text-[#8C88B8]">Persetujuan UU PDP:</span>
-                  <div className={`font-bold ${selectedEmp.pdpConsentAccepted ? 'text-[#34D399]' : 'text-[#FBBF24]'}`}>
+                  <span className="text-[#7C4A3A]">Persetujuan UU PDP:</span>
+                  <div className={`font-extrabold ${selectedEmp.pdpConsentAccepted ? 'text-[#15803D]' : 'text-[#C2410C]'}`}>
                     {selectedEmp.pdpConsentAccepted ? 'Disetujui' : 'Belum Opt-In'}
                   </div>
                 </div>
                 {canRevealFullPii && (
                   <>
                     <div>
-                      <span className="text-[#8C88B8]">Rekening ({selectedEmp.bankName}):</span>
-                      <div className="font-mono text-[11px]">
+                      <span className="text-[#7C4A3A]">Rekening ({selectedEmp.bankName}):</span>
+                      <div className="font-mono text-[11px] font-bold text-[#2B1210]">
                         {revealPii ? selectedEmp.bankAccount : maskSensitive(selectedEmp.bankAccount)}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[#8C88B8]">Gaji + Tunj. Tetap:</span>
-                      <div className="font-extrabold tabular-nums">
+                      <span className="text-[#7C4A3A]">Gaji + Tunj. Tetap:</span>
+                      <div className="font-extrabold text-[#7F1D1D] tabular-nums">
                         {formatIDR(selectedEmp.baseSalary + selectedEmp.fixedAllowance)}
                       </div>
                     </div>
@@ -717,21 +718,21 @@ export const HrisCorePage: React.FC = () => {
 
             {/* Effective-Dated Career Timeline */}
             <div className="space-y-2.5">
-              <div className="text-xs font-extrabold text-white">Riwayat Karir (Effective-Dated)</div>
+              <div className="text-xs font-extrabold text-[#7F1D1D]">Riwayat Karir (Effective-Dated)</div>
               {selectedHistories.length === 0 ? (
-                <div className="text-xs text-[#8C88B8]">Bergabung pada {formatDate(selectedEmp.joinDate)}.</div>
+                <div className="text-xs text-[#7C4A3A]">Bergabung pada {formatDate(selectedEmp.joinDate)}.</div>
               ) : (
-                <div className="space-y-2 border-l-2 border-[#7C72FF]/50 pl-3.5">
+                <div className="space-y-2 border-l-2 border-[#F97316] pl-3.5">
                   {selectedHistories.map((h) => (
-                    <div key={h.id} className="p-3 rounded-xl bg-[#1A1736] border border-[#2C2857] text-xs space-y-1">
+                    <div key={h.id} className="p-3 rounded-2xl bg-[#FFF7ED] border border-[#F4D7BC] text-xs space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-extrabold uppercase text-[10px] text-[#7C72FF]">{h.eventType}</span>
-                        <span className="font-mono text-[10px] text-[#8C88B8]">{formatDate(h.effectiveDate)}</span>
+                        <span className="font-extrabold uppercase text-[10px] text-[#DC2626]">{h.eventType}</span>
+                        <span className="font-mono text-[10px] text-[#7C4A3A]">{formatDate(h.effectiveDate)}</span>
                       </div>
-                      <div className="font-bold text-white">
+                      <div className="font-extrabold text-[#7F1D1D]">
                         {h.previousPosition ? `${h.previousPosition} → ${h.newPosition}` : h.newPosition}
                       </div>
-                      <div className="text-[11px] text-[#9E9BC7]">{h.note}</div>
+                      <div className="text-[11px] text-[#7C4A3A]">{h.note}</div>
                     </div>
                   ))}
                 </div>

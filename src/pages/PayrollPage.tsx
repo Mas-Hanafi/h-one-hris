@@ -92,13 +92,13 @@ export const PayrollPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">
             Langkah 7/8 • Payroll Engine Indonesia 2026
           </div>
-          <h2 className="text-xl font-extrabold text-white">
+          <h2 className="text-xl font-extrabold text-[#7F1D1D]">
             {isHr ? 'Penggajian Otomatis (BPJS 2026 + PPh 21 TER / Pasal 17 Des)' : 'Slip Gaji Elektronik Saya'}
           </h2>
-          <p className="text-xs text-[#9E9BC7]">
+          <p className="text-xs text-[#7C4A3A]">
             Plafon BPJS Kes Rp12.000.000 • Plafon JP Rp11.086.300 • TER Jan–Nov (s.d. 34%) & Pasal 17 Desember (PMK 168/2023) • THR Permenaker 6/2016.
           </p>
         </div>
@@ -107,31 +107,31 @@ export const PayrollPage: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => exportBankTransferCsv(activeRun.periodLabel, runItems)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#15132B] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FFFBF7] border border-[#FDBA74] hover:bg-[#FFE4C7] text-xs font-extrabold text-[#7F1D1D] cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#7C72FF]" />
+              <Download className="w-3.5 h-3.5 text-[#DC2626]" />
               CSV Transfer Bank
             </button>
             <button
               onClick={() => exportTaxBpjsCsv(activeRun.periodLabel, runItems)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#15132B] border border-[#34D399]/40 hover:border-[#34D399] text-xs font-bold text-[#34D399] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FFE4C7] border border-[#F97316] hover:bg-[#FDBA74] text-xs font-extrabold text-[#7F1D1D] cursor-pointer"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#F97316]" />
               CSV e-Bupot 21 & BPJS
             </button>
           </div>
         )}
       </div>
 
-      {/* Dynamic Payroll Run Panel (HR Admin) */}
+      {/* Dynamic Payroll Run Panel */}
       {isHr && (
         <form
           onSubmit={handleRunPayroll}
-          className="p-4 rounded-2xl bg-[#15132B] border border-[#7C72FF]/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          className="p-5 rounded-[28px] bg-[#FFE4C7]/60 border-2 border-[#FDBA74] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         >
           <div className="flex flex-wrap items-center gap-4">
             <div>
-              <label className="text-[10px] font-bold uppercase text-[#9E9BC7] block mb-1">
+              <label className="text-[10px] font-extrabold uppercase text-[#7F1D1D] block mb-1">
                 Periode Payroll (Bulan & Tahun)
               </label>
               <input
@@ -139,34 +139,34 @@ export const PayrollPage: React.FC = () => {
                 required
                 value={targetPeriod}
                 onChange={(e) => setTargetPeriod(e.target.value)}
-                className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs font-bold text-white"
+                className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-4 py-2 text-xs font-extrabold text-[#7F1D1D]"
               />
             </div>
 
             <div className="space-y-1.5 text-xs">
-              <label className="flex items-center gap-2 text-[#D7D4F5] cursor-pointer">
+              <label className="flex items-center gap-2 text-[#2B1210] font-semibold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeKpiBonus}
                   onChange={(e) => setIncludeKpiBonus(e.target.checked)}
-                  className="accent-[#34D399]"
+                  className="accent-[#DC2626]"
                 />
                 <span>Sertakan Bonus KPI belum cair (1x bayar)</span>
               </label>
-              <label className="flex items-center gap-2 text-[#D7D4F5] cursor-pointer">
+              <label className="flex items-center gap-2 text-[#2B1210] font-semibold cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeThr}
                   onChange={(e) => setIncludeThr(e.target.checked)}
-                  className="accent-[#34D399]"
+                  className="accent-[#DC2626]"
                 />
                 <span>Hitung THR Keagamaan (Permenaker No. 6/2016)</span>
               </label>
             </div>
 
-            <div className="text-[11px] px-3 py-1.5 rounded-xl bg-[#0D0C1D] border border-[#2C2857] text-[#B4AEFF]">
+            <div className="text-[11px] px-3.5 py-2 rounded-full bg-[#FFFBF7] border border-[#F4D7BC] text-[#7C4A3A]">
               Metode Pajak:{' '}
-              <strong className="text-[#34D399]">
+              <strong className="text-[#DC2626]">
                 {isTargetDecember ? 'Masa Terakhir Des (Pasal 17 UU HPP)' : 'TER Bulanan (PP 58/2023)'}
               </strong>
             </div>
@@ -175,7 +175,7 @@ export const PayrollPage: React.FC = () => {
           <button
             type="submit"
             disabled={running || periodAlreadyRun}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold hover:bg-[#2BC089] disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap shadow-sm"
           >
             <Play className="w-3.5 h-3.5" />
             {running
@@ -191,8 +191,8 @@ export const PayrollPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -206,10 +206,10 @@ export const PayrollPage: React.FC = () => {
           <button
             key={r.id}
             onClick={() => setSelectedRunId(r.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer transition-all whitespace-nowrap ${
+            className={`px-4 py-2 rounded-full text-xs font-extrabold shrink-0 cursor-pointer transition-all whitespace-nowrap ${
               activeRun?.id === r.id
-                ? 'bg-[#7C72FF] text-white'
-                : 'bg-[#15132B] border border-[#2C2857] text-[#9E9BC7]'
+                ? 'bg-[#7F1D1D] text-[#FFF7ED] shadow-sm'
+                : 'bg-[#FFFBF7] border border-[#FDBA74] text-[#7F1D1D] hover:bg-[#FFE4C7]'
             }`}
           >
             {r.periodLabel} • {r.taxMethod === 'PASAL_17_DEC' ? 'PASAL 17' : 'TER'}
@@ -221,25 +221,25 @@ export const PayrollPage: React.FC = () => {
       {/* HR Summary KPIs */}
       {isHr && activeRun && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="p-4 rounded-2xl bg-[#15132B] border border-[#272350]">
-            <div className="text-[11px] text-[#9E9BC7] font-semibold">Total Take Home Pay (THP)</div>
-            <div className="text-xl font-extrabold text-[#34D399] mt-1.5 tabular-nums">
+          <div className="p-4 rounded-3xl bg-[#7F1D1D] text-[#FFF7ED]">
+            <div className="text-[11px] text-[#FFE4C7] font-semibold">Total Take Home Pay (THP)</div>
+            <div className="text-xl font-extrabold text-[#FDBA74] mt-1.5 tabular-nums">
               {formatIDR(runItems.reduce((s, i) => s + i.takeHomePay, 0))}
             </div>
-            <div className="text-[10px] text-[#8C88B8] mt-1">{runItems.length} karyawan ditampilkan</div>
+            <div className="text-[10px] text-[#FFE4C7]/80 mt-1">{runItems.length} karyawan ditampilkan</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#15132B] border border-[#272350]">
-            <div className="text-[11px] text-[#9E9BC7] font-semibold">
+          <div className="p-4 rounded-3xl m3-card">
+            <div className="text-[11px] text-[#7C4A3A] font-semibold">
               {activeRun.taxMethod === 'PASAL_17_DEC' ? 'Total PPh 21 (Pasal 17 Des)' : 'Total PPh 21 (TER)'}
             </div>
-            <div className="text-xl font-extrabold text-[#FBBF24] mt-1.5 tabular-nums">
+            <div className="text-xl font-extrabold text-[#DC2626] mt-1.5 tabular-nums">
               {formatIDR(runItems.reduce((s, i) => s + i.pph21Ter, 0))}
             </div>
-            <div className="text-[10px] text-[#8C88B8] mt-1">Siap setor e-Bupot 21 / 1721-A1</div>
+            <div className="text-[10px] text-[#7C4A3A] mt-1">Siap setor e-Bupot 21 / 1721-A1</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#15132B] border border-[#272350]">
-            <div className="text-[11px] text-[#9E9BC7] font-semibold">BPJS Ditanggung Perusahaan</div>
-            <div className="text-xl font-extrabold text-[#B4AEFF] mt-1.5 tabular-nums">
+          <div className="p-4 rounded-3xl m3-card">
+            <div className="text-[11px] text-[#7C4A3A] font-semibold">BPJS Ditanggung Perusahaan</div>
+            <div className="text-xl font-extrabold text-[#F97316] mt-1.5 tabular-nums">
               {formatIDR(
                 runItems.reduce(
                   (s, i) => s + i.bpjsKesCompany + i.bpjsJhtCompany + i.bpjsJpCompany + i.bpjsJkkCompany + i.bpjsJkmCompany,
@@ -247,28 +247,28 @@ export const PayrollPage: React.FC = () => {
                 )
               )}
             </div>
-            <div className="text-[10px] text-[#8C88B8] mt-1">Kes 4% + JHT 3.7% + JP 2% + JKK/JKM</div>
+            <div className="text-[10px] text-[#7C4A3A] mt-1">Kes 4% + JHT 3.7% + JP 2% + JKK/JKM</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[#15132B] border border-[#272350]">
-            <div className="text-[11px] text-[#9E9BC7] font-semibold">BPJS Potongan Karyawan</div>
-            <div className="text-xl font-extrabold text-white mt-1.5 tabular-nums">
+          <div className="p-4 rounded-3xl m3-card">
+            <div className="text-[11px] text-[#7C4A3A] font-semibold">BPJS Potongan Karyawan</div>
+            <div className="text-xl font-extrabold text-[#7F1D1D] mt-1.5 tabular-nums">
               {formatIDR(
                 runItems.reduce((s, i) => s + i.bpjsKesEmployee + i.bpjsJhtEmployee + i.bpjsJpEmployee, 0)
               )}
             </div>
-            <div className="text-[10px] text-[#8C88B8] mt-1">Kes 1% + JHT 2% + JP 1%</div>
+            <div className="text-[10px] text-[#7C4A3A] mt-1">Kes 1% + JHT 2% + JP 1%</div>
           </div>
         </div>
       )}
 
       {/* Payroll Breakdown Table */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
+      <div className="p-5 sm:p-6 rounded-[28px] m3-card space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-            <Wallet className="w-4 h-4 text-[#7C72FF]" />
+          <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-[#DC2626]" />
             Rincian Slip Gaji — {activeRun?.periodLabel ?? '-'}
           </h3>
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#34D399] whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full whitespace-nowrap">
             <ShieldCheck className="w-3.5 h-3.5" />
             Immutable Snapshot
           </span>
@@ -277,7 +277,7 @@ export const PayrollPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#272350] text-[#8C88B8]">
+              <tr className="border-b border-[#F4D7BC] text-[#7C4A3A]">
                 <th className="py-2 pr-3">Karyawan</th>
                 <th className="py-2 px-3">PTKP / Skema Pajak</th>
                 <th className="py-2 px-3 text-right">Gaji + Tunj.</th>
@@ -288,48 +288,48 @@ export const PayrollPage: React.FC = () => {
                 <th className="py-2 pl-3 text-right">Slip</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#221E45]">
+            <tbody className="divide-y divide-[#F7E3D0]">
               {runItems.map((it) => (
-                <tr key={it.id} className="hover:bg-[#1C1938]/60">
+                <tr key={it.id} className="hover:bg-[#FFE4C7]/40">
                   <td className="py-3 pr-3">
-                    <div className="font-bold text-white whitespace-nowrap">{it.employeeName}</div>
-                    <div className="text-[10px] text-[#8C88B8] whitespace-nowrap">{it.position} • {it.bankName}</div>
+                    <div className="font-extrabold text-[#2B1210] whitespace-nowrap">{it.employeeName}</div>
+                    <div className="text-[10px] text-[#7C4A3A] whitespace-nowrap">{it.position} • {it.bankName}</div>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap">
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF] font-mono text-[10px] font-bold whitespace-nowrap">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] font-mono text-[10px] font-extrabold whitespace-nowrap">
                       {it.taxMethod === 'PASAL_17_DEC'
                         ? `${it.ptkp} • Psl.17 (${it.terRatePct}%)`
                         : `${it.ptkp} • Kat.${it.terCategory} (${it.terRatePct}%)`}
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#2B1210] font-semibold">
                     {formatIDR(it.baseSalary + it.fixedAllowance)}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#34D399]">
+                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#15803D] font-bold">
                     {formatIDR(it.overtimePay + it.kpiBonus + (it.thrAmount ?? 0))}
                     {(it.thrAmount ?? 0) > 0 && (
-                      <div className="text-[10px] text-[#B4AEFF]">incl. THR {formatIDR(it.thrAmount ?? 0)}</div>
+                      <div className="text-[10px] text-[#F97316]">incl. THR {formatIDR(it.thrAmount ?? 0)}</div>
                     )}
                     {it.unpaidLeaveDeduction > 0 && (
-                      <div className="text-[10px] text-[#FB7185]">-{formatIDR(it.unpaidLeaveDeduction)} unpaid</div>
+                      <div className="text-[10px] text-[#DC2626]">-{formatIDR(it.unpaidLeaveDeduction)} unpaid</div>
                     )}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#9E9BC7]">
+                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#7C4A3A]">
                     -{formatIDR(it.bpjsKesEmployee + it.bpjsJhtEmployee + it.bpjsJpEmployee)}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#FBBF24]">
+                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#C2410C] font-bold">
                     -{formatIDR(it.pph21Ter)}
                   </td>
-                  <td className="py-3 px-3 text-right font-extrabold tabular-nums whitespace-nowrap text-[#34D399]">
+                  <td className="py-3 px-3 text-right font-extrabold tabular-nums whitespace-nowrap text-[#7F1D1D]">
                     {formatIDR(it.takeHomePay)}
                   </td>
                   <td className="py-3 pl-3 text-right whitespace-nowrap">
                     <button
                       onClick={() =>
                         activeRun &&
-                        printPayslipPdf(it, activeRun.periodLabel, company?.name ?? 'H One Group')
+                        printPayslipPdf(it, activeRun.periodLabel, company?.name ?? 'PT H One Nusantara')
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#7C72FF] text-white text-[11px] font-bold hover:bg-[#6A5FF5] whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-extrabold hover:bg-[#B91C1C] whitespace-nowrap cursor-pointer"
                     >
                       <Printer className="w-3 h-3 shrink-0" />
                       Slip PDF

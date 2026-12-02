@@ -20,7 +20,7 @@ const LiveAttendanceInner: React.FC<{
   if (status === 'error') {
     return (
       <span
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FB7185]/15 text-[#FB7185] text-[11px] font-bold whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-[11px] font-bold whitespace-nowrap"
         title={error?.message}
       >
         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -30,10 +30,10 @@ const LiveAttendanceInner: React.FC<{
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30 text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0">
-      <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" />
+    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] border border-[#FDBA74] text-[11px] font-bold tabular-nums whitespace-nowrap shrink-0">
+      <Radio className="w-3.5 h-3.5 text-[#DC2626] animate-pulse shrink-0" />
       <span>Neon Realtime: Live</span>
-      <span className="px-2 py-0.5 rounded-full bg-[#34D399] text-[#0D0C1D] text-[10px] font-extrabold whitespace-nowrap">
+      <span className="px-2 py-0.5 rounded-full bg-[#7F1D1D] text-[#FFF7ED] text-[10px] font-extrabold whitespace-nowrap">
         {Array.isArray(data) ? `${data.length} cloud` : 'sinkron'}
       </span>
     </span>
@@ -67,7 +67,7 @@ export const NeonAttendanceLiveBadge: React.FC<{ companyId?: string }> = ({
   if (!isNeonHrisRealtimeConfigured) return null;
   if (!getNeonAuthToken()) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#9E9BC7] text-[11px] font-bold whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFE4C7]/70 text-[#7C4A3A] text-[11px] font-bold whitespace-nowrap">
         Mode Offline Lokal
       </span>
     );
@@ -75,7 +75,7 @@ export const NeonAttendanceLiveBadge: React.FC<{ companyId?: string }> = ({
   if (err) {
     return (
       <span
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F59E0B]/15 text-[#FBBF24] text-[11px] font-bold whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFE4C7] text-[#9A3412] border border-[#FDBA74] text-[11px] font-bold whitespace-nowrap"
         title={err}
       >
         Realtime Offline
@@ -84,7 +84,7 @@ export const NeonAttendanceLiveBadge: React.FC<{ companyId?: string }> = ({
   }
   if (!sealed) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#9E9BC7] text-[11px] font-bold whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFE4C7]/80 text-[#7C4A3A] text-[11px] font-bold whitespace-nowrap">
         Menghubungkan Realtime...
       </span>
     );

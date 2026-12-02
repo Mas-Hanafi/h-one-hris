@@ -84,14 +84,14 @@ export const OnboardingPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#34D399]">
+        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#F97316]">
           Langkah 2/8 • Onboarding Otomatis
         </div>
-        <h2 className="text-xl font-extrabold text-white">
+        <h2 className="text-xl font-extrabold text-[#7F1D1D]">
           Kontrak, Akun Kerja, dan BPJS Disiapkan Otomatis
         </h2>
-        <p className="text-xs text-[#9E9BC7]">
-          Lengkapi verifikasi identitas (NIK/NPWP/Rekening) dan 3 pilar onboarding — begitu ketiganya aktif, sistem mengalokasikan saldo cuti tahunan 12 hari (kebijakan perusahaan) dan mengaktifkan karyawan di HRIS Core.
+        <p className="text-xs text-[#7C4A3A]">
+          Lengkapi verifikasi identitas (NIK/NPWP/Rekening) dan 3 pilar onboarding — begitu ketiganya aktif, sistem mengalokasikan saldo cuti tahunan 12 hari dan mengaktifkan karyawan di HRIS Core.
         </p>
       </div>
 
@@ -99,8 +99,8 @@ export const OnboardingPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             feedback.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {feedback.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -109,7 +109,7 @@ export const OnboardingPage: React.FC = () => {
       )}
 
       {visibleChecklists.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-[#15132B] border border-[#272350] text-center text-xs text-[#9E9BC7]">
+        <div className="p-10 rounded-[28px] m3-card text-center text-xs text-[#7C4A3A]">
           Tidak ada proses onboarding aktif dalam cakupan peran Anda saat ini.
         </div>
       ) : (
@@ -127,33 +127,33 @@ export const OnboardingPage: React.FC = () => {
             return (
               <div
                 key={cl.id}
-                className={`p-5 rounded-2xl border-2 space-y-4 transition-all ${
+                className={`p-5 sm:p-6 rounded-[28px] border-2 space-y-4 transition-all ${
                   pct === 100
-                    ? 'bg-[#15132B] border-[#34D399]/60'
-                    : 'bg-[#171434] border-[#7C72FF]/60 shadow-[0_0_24px_rgba(124,114,255,0.12)]'
+                    ? 'bg-[#FFFBF7] border-[#86EFAC]'
+                    : 'bg-[#FFFBF7] border-[#FDBA74] shadow-[0_12px_28px_-14px_rgba(249,115,22,0.28)]'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs text-[#7C72FF] font-bold">{emp.employeeCode}</span>
-                      <span className="font-extrabold text-base text-white">{emp.fullName}</span>
+                      <span className="font-mono text-xs text-[#DC2626] font-extrabold">{emp.employeeCode}</span>
+                      <span className="font-extrabold text-base text-[#7F1D1D]">{emp.fullName}</span>
                       <span
-                        className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase ${
+                        className={`text-[10px] font-extrabold px-3 py-0.5 rounded-full uppercase ${
                           pct === 100
-                            ? 'bg-[#34D399]/20 text-[#34D399]'
-                            : 'bg-[#7C72FF]/20 text-[#B4AEFF]'
+                            ? 'bg-[#DCFCE7] text-[#15803D]'
+                            : 'bg-[#FFE4C7] text-[#9A3412]'
                         }`}
                       >
                         {pct === 100 ? 'Siap Bekerja (Aktif)' : `Progres ${pct}%`}
                       </span>
                       {needsPii && (
-                        <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 text-[#FBBF24]">
+                        <span className="text-[10px] font-extrabold px-3 py-0.5 rounded-full bg-[#FEE2E2] text-[#991B1B]">
                           NIK / Rekening Belum Lengkap
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#9E9BC7] mt-0.5">
+                    <div className="text-xs text-[#7C4A3A] mt-0.5">
                       {emp.position} • {branch?.name ?? '-'} • {cl.contractType} • Saldo Cuti: {emp.annualLeaveBalance} hr
                     </div>
                   </div>
@@ -163,9 +163,9 @@ export const OnboardingPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openProfileForm(emp)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1C1938] border border-[#2C2857] hover:border-[#34D399] text-xs font-bold text-[#34D399] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFE4C7] hover:bg-[#FDBA74] text-xs font-extrabold text-[#7F1D1D] cursor-pointer"
                       >
-                        <UserCheck className="w-3.5 h-3.5" />
+                        <UserCheck className="w-3.5 h-3.5 text-[#DC2626]" />
                         {needsPii ? 'Lengkapi NIK & Rekening' : 'Edit NIK/PTKP'}
                       </button>
                     )}
@@ -173,9 +173,9 @@ export const OnboardingPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => printContractPdf(emp, company, branch?.name ?? '-')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7F1D1D] text-[#FFF7ED] hover:bg-[#991B1B] text-xs font-extrabold cursor-pointer"
                       >
-                        <Printer className="w-3.5 h-3.5 text-[#7C72FF]" />
+                        <Printer className="w-3.5 h-3.5" />
                         Cetak Kontrak {cl.contractType}
                       </button>
                     )}
@@ -186,7 +186,7 @@ export const OnboardingPage: React.FC = () => {
                 {editingEmpId === emp.id && (
                   <form
                     onSubmit={handleSaveProfile}
-                    className="p-4 rounded-xl bg-[#0D0C1D] border border-[#7C72FF]/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
+                    className="p-4 rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs"
                   >
                     <input
                       required
@@ -194,18 +194,18 @@ export const OnboardingPage: React.FC = () => {
                       value={nik}
                       onChange={(e) => setNik(e.target.value)}
                       placeholder="NIK KTP (16 digit)"
-                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                      className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210] font-mono"
                     />
                     <input
                       value={npwp}
                       onChange={(e) => setNpwp(e.target.value)}
                       placeholder="NPWP (opsional = NIK)"
-                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                      className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210] font-mono"
                     />
                     <select
                       value={bankName}
                       onChange={(e) => setBankName(e.target.value)}
-                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white"
+                      className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210]"
                     >
                       <option value="BCA">BCA</option>
                       <option value="Mandiri">Mandiri</option>
@@ -218,12 +218,12 @@ export const OnboardingPage: React.FC = () => {
                       value={bankAccount}
                       onChange={(e) => setBankAccount(e.target.value)}
                       placeholder="No. Rekening Bank"
-                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white font-mono"
+                      className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210] font-mono"
                     />
                     <select
                       value={ptkp}
                       onChange={(e) => setPtkp(e.target.value as PtkpStatus)}
-                      className="rounded-lg bg-[#15132B] border border-[#2C2857] px-2.5 py-2 text-white"
+                      className="rounded-full bg-[#FFFBF7] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210]"
                     >
                       {(['TK/0', 'TK/1', 'TK/2', 'TK/3', 'K/0', 'K/1', 'K/2', 'K/3'] as PtkpStatus[]).map((p) => (
                         <option key={p} value={p}>
@@ -234,14 +234,14 @@ export const OnboardingPage: React.FC = () => {
                     <div className="flex gap-1.5">
                       <button
                         type="submit"
-                        className="flex-1 rounded-lg bg-[#34D399] text-[#0D0C1D] font-extrabold px-3 py-2 cursor-pointer"
+                        className="flex-1 rounded-full bg-[#DC2626] text-white font-extrabold px-3 py-2 cursor-pointer"
                       >
                         Simpan
                       </button>
                       <button
                         type="button"
                         onClick={() => setEditingEmpId(null)}
-                        className="rounded-lg bg-white/10 text-white font-bold px-2.5 py-2 cursor-pointer"
+                        className="rounded-full bg-[#FFE4C7] text-[#7F1D1D] font-bold px-3 py-2 cursor-pointer"
                       >
                         Batal
                       </button>
@@ -250,9 +250,9 @@ export const OnboardingPage: React.FC = () => {
                 )}
 
                 {/* Progress Bar */}
-                <div className="h-2 rounded-full bg-[#0D0C1D] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-[#FFE4C7] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#7C72FF] to-[#34D399] transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-[#DC2626] via-[#F97316] to-[#FDBA74] transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -272,25 +272,25 @@ export const OnboardingPage: React.FC = () => {
                         actorRole: session.role,
                       })
                     }
-                    className={`text-left p-4 rounded-xl border-2 transition-all disabled:cursor-default cursor-pointer ${
+                    className={`text-left p-4 rounded-2xl border-2 transition-all disabled:cursor-default cursor-pointer ${
                       cl.contractSigned
-                        ? 'border-[#34D399] bg-[#34D399]/10'
-                        : 'border-[#2C2857] bg-[#0D0C1D] hover:border-[#7C72FF]'
+                        ? 'border-[#86EFAC] bg-[#DCFCE7]/55'
+                        : 'border-[#F4D7BC] bg-[#FFF7ED] hover:border-[#DC2626]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C88B8]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C4A3A]">
                         KONTRAK ({cl.contractType})
                       </span>
                       {cl.contractSigned ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                       ) : (
-                        <Circle className="w-4 h-4 text-[#6D6996]" />
+                        <Circle className="w-4 h-4 text-[#C28D7B]" />
                       )}
                     </div>
-                    <div className="mt-2 font-extrabold text-sm flex items-center gap-1.5 text-white">
-                      <FileSignature className="w-4 h-4 text-[#34D399]" />
-                      <span className={cl.contractSigned ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
+                    <div className="mt-2 font-extrabold text-sm flex items-center gap-1.5">
+                      <FileSignature className="w-4 h-4 text-[#DC2626]" />
+                      <span className={cl.contractSigned ? 'text-[#15803D]' : 'text-[#C2410C]'}>
                         {cl.contractSigned ? 'Ditandatangani' : 'Klik untuk Tandatangani'}
                       </span>
                     </div>
@@ -306,29 +306,29 @@ export const OnboardingPage: React.FC = () => {
                         actorRole: session.role,
                       })
                     }
-                    className={`text-left p-4 rounded-xl border-2 transition-all disabled:cursor-default cursor-pointer ${
+                    className={`text-left p-4 rounded-2xl border-2 transition-all disabled:cursor-default cursor-pointer ${
                       cl.workAccountCreated
-                        ? 'border-[#34D399] bg-[#34D399]/10'
-                        : 'border-[#2C2857] bg-[#0D0C1D] hover:border-[#7C72FF]'
+                        ? 'border-[#86EFAC] bg-[#DCFCE7]/55'
+                        : 'border-[#F4D7BC] bg-[#FFF7ED] hover:border-[#DC2626]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C88B8]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C4A3A]">
                         AKUN KERJA
                       </span>
                       {cl.workAccountCreated ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                       ) : (
-                        <Circle className="w-4 h-4 text-[#6D6996]" />
+                        <Circle className="w-4 h-4 text-[#C28D7B]" />
                       )}
                     </div>
                     <div className="mt-2 font-extrabold text-sm flex items-center gap-1.5">
-                      <MailCheck className="w-4 h-4 text-[#34D399]" />
-                      <span className={cl.workAccountCreated ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
+                      <MailCheck className="w-4 h-4 text-[#F97316]" />
+                      <span className={cl.workAccountCreated ? 'text-[#15803D]' : 'text-[#C2410C]'}>
                         {cl.workAccountCreated ? 'Aktif' : 'Klik untuk Aktivasi'}
                       </span>
                     </div>
-                    <div className="text-[10px] font-mono text-[#8C88B8] mt-1 truncate">{cl.workEmail}</div>
+                    <div className="text-[10px] font-mono text-[#7C4A3A] mt-1 truncate">{cl.workEmail}</div>
                   </button>
 
                   <button
@@ -344,29 +344,29 @@ export const OnboardingPage: React.FC = () => {
                         actorRole: session.role,
                       })
                     }
-                    className={`text-left p-4 rounded-xl border-2 transition-all disabled:cursor-default cursor-pointer ${
+                    className={`text-left p-4 rounded-2xl border-2 transition-all disabled:cursor-default cursor-pointer ${
                       bpjsDone
-                        ? 'border-[#34D399] bg-[#34D399]/10'
-                        : 'border-[#F59E0B]/60 bg-[#F59E0B]/10 hover:border-[#34D399]'
+                        ? 'border-[#86EFAC] bg-[#DCFCE7]/55'
+                        : 'border-[#F97316] bg-[#FFE4C7]/65 hover:border-[#DC2626]'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C88B8]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#7C4A3A]">
                         BPJS KES & TK
                       </span>
                       {bpjsDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
                       ) : (
-                        <Sparkles className="w-4 h-4 text-[#FBBF24]" />
+                        <Sparkles className="w-4 h-4 text-[#F97316]" />
                       )}
                     </div>
                     <div className="mt-2 font-extrabold text-sm flex items-center gap-1.5">
-                      <ShieldPlus className="w-4 h-4 text-[#34D399]" />
-                      <span className={bpjsDone ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
+                      <ShieldPlus className="w-4 h-4 text-[#DC2626]" />
+                      <span className={bpjsDone ? 'text-[#15803D]' : 'text-[#9A3412]'}>
                         {bpjsDone ? 'Terdaftar' : 'Klik Daftarkan BPJS'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-[#9E9BC7] mt-1">
+                    <div className="text-[10px] text-[#7C4A3A] mt-1">
                       {bpjsDone ? `Saldo cuti ${emp.annualLeaveBalance} hari aktif` : 'Auto-grant 12 hari cuti saat 3 pilar selesai'}
                     </div>
                   </button>

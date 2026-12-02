@@ -29,14 +29,14 @@ export const App: React.FC = () => {
 
   if (!ready) {
     return (
-      <div className="min-h-screen bg-[#0D0C1D] flex flex-col items-center justify-center gap-3">
-        <div className="flex items-center gap-2 animate-pulse">
-          <img src="/logo-hone-light.png" alt="H ONE" className="h-9 w-auto object-contain" />
-          <span className="px-2 py-0.5 rounded-md bg-[#7C72FF] text-white font-extrabold text-xs tracking-wider">
+      <div className="min-h-screen m3-surface-bg flex flex-col items-center justify-center gap-3">
+        <div className="flex items-center gap-2.5 animate-pulse">
+          <img src="/logo-hone-dark.png" alt="H ONE" className="h-9 w-auto object-contain" />
+          <span className="px-3 py-1 rounded-full bg-[#DC2626] text-white font-extrabold text-xs tracking-wider">
             HRIS
           </span>
         </div>
-        <div className="text-xs font-bold text-[#9E9BC7]">Menyiapkan H One HRIS Core Database...</div>
+        <div className="text-xs font-bold text-[#7C4A3A]">Menyiapkan H One HRIS Core Database...</div>
       </div>
     );
   }

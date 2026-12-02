@@ -9,11 +9,11 @@ import { formatIDR, generateId } from '../lib/format';
 import type { Candidate, CandidateStage } from '../types/hris';
 
 const STAGES: Array<{ id: CandidateStage; label: string; color: string }> = [
-  { id: 'applied', label: 'Applied', color: 'border-[#2C2857]' },
-  { id: 'screening', label: 'Screening', color: 'border-[#7C72FF]/50' },
-  { id: 'interview', label: 'Interview', color: 'border-[#F59E0B]/50' },
-  { id: 'offering', label: 'Offering', color: 'border-[#34D399]/60' },
-  { id: 'hired', label: 'Hired → HRIS Core', color: 'border-[#34D399]' },
+  { id: 'applied', label: 'Applied', color: 'border-t-[#FDBA74]' },
+  { id: 'screening', label: 'Screening', color: 'border-t-[#F97316]' },
+  { id: 'interview', label: 'Interview', color: 'border-t-[#DC2626]' },
+  { id: 'offering', label: 'Offering', color: 'border-t-[#7F1D1D]' },
+  { id: 'hired', label: 'Hired → HRIS Core', color: 'border-t-[#16A34A]' },
 ];
 
 const NEXT_STAGE: Partial<Record<CandidateStage, CandidateStage>> = {
@@ -161,16 +161,16 @@ export const RecruitmentPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">Langkah 1/8 • Rekrutmen ATS</div>
-          <h2 className="text-xl font-extrabold text-white">Pipeline Kandidat → Karyawan Baru</h2>
-          <p className="text-xs text-[#9E9BC7]">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">Langkah 1/8 • Rekrutmen ATS</div>
+          <h2 className="text-xl font-extrabold text-[#7F1D1D]">Pipeline Kandidat → Karyawan Baru</h2>
+          <p className="text-xs text-[#7C4A3A]">
             Kandidat di tahap Offering cukup 1-klik <strong>Hire → Onboarding</strong> untuk otomatis membuat profil di HRIS Core.
             {rejectedCount > 0 ? ` (${rejectedCount} kandidat ditolak tersimpan di arsip.)` : ''}
           </p>
         </div>
         <button
           onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] self-start cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] self-start cursor-pointer shadow-sm"
         >
           <Plus className="w-4 h-4" />
           Tambah Kandidat
@@ -181,8 +181,8 @@ export const RecruitmentPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           <span className="flex items-center gap-2">
@@ -192,7 +192,7 @@ export const RecruitmentPage: React.FC = () => {
           {notice.type === 'ok' && notice.text.includes('Onboarding') && (
             <button
               onClick={() => navigate('/onboarding')}
-              className="px-3 py-1 rounded-lg bg-[#34D399] text-[#0D0C1D] font-extrabold text-[11px] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-[#15803D] text-white font-extrabold text-[11px] cursor-pointer"
             >
               Buka Onboarding →
             </button>
@@ -203,42 +203,42 @@ export const RecruitmentPage: React.FC = () => {
       {showAdd && (
         <form
           onSubmit={handleAddCandidate}
-          className="p-4 rounded-2xl bg-[#15132B] border border-[#2C2857] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          className="p-5 rounded-[28px] m3-card grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
         >
           <input
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Nama lengkap kandidat..."
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210]"
           />
           <input
             required
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email kandidat (asli)..."
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            placeholder="Email kandidat..."
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210]"
           />
           <input
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="No. HP (cth: 081234567890)"
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            placeholder="No. HP (cth: 081100021199)"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210]"
           />
           <input
             required
             value={position}
             onChange={(e) => setPosition(e.target.value)}
             placeholder="Posisi dilamar"
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210]"
           />
           <input
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
             placeholder="Departemen"
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210]"
           />
           <input
             type="number"
@@ -247,13 +247,13 @@ export const RecruitmentPage: React.FC = () => {
             value={expectedSalary}
             onChange={(e) => setExpectedSalary(e.target.value)}
             placeholder="Ekspektasi gaji (Rp)"
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white tabular-nums"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-4 py-2 text-xs text-[#2B1210] tabular-nums"
           />
           <div className="grid grid-cols-2 gap-2">
             <select
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-xs text-white"
+              className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-xs text-[#2B1210]"
             >
               <option value="LinkedIn">LinkedIn</option>
               <option value="Glints">Glints</option>
@@ -264,7 +264,7 @@ export const RecruitmentPage: React.FC = () => {
               disabled={session.role === 'manager'}
               value={session.role === 'manager' ? session.branchId : targetBranchId}
               onChange={(e) => setTargetBranchId(e.target.value)}
-              className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-xs text-white disabled:opacity-60"
+              className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-xs text-[#2B1210] disabled:opacity-60"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -275,7 +275,7 @@ export const RecruitmentPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold px-4 py-2 hover:bg-[#2BC089] cursor-pointer"
+            className="rounded-full bg-[#F97316] text-white text-xs font-extrabold px-5 py-2 hover:bg-[#EA580C] cursor-pointer"
           >
             Simpan Kandidat
           </button>
@@ -289,38 +289,38 @@ export const RecruitmentPage: React.FC = () => {
           return (
             <div
               key={stage.id}
-              className={`rounded-2xl bg-[#15132B] border-t-2 ${stage.color} border-x border-b border-[#272350] p-3.5 space-y-3`}
+              className={`rounded-[26px] m3-card border-t-4 ${stage.color} p-4 space-y-3`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-white">{stage.label}</span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-[#C7C4E8] tabular-nums">
+                <span className="text-xs font-extrabold text-[#7F1D1D]">{stage.label}</span>
+                <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] tabular-nums">
                   {list.length}
                 </span>
               </div>
 
               <div className="space-y-2.5">
                 {list.length === 0 ? (
-                  <div className="py-6 text-center text-[11px] text-[#6D6996]">Kosong</div>
+                  <div className="py-6 text-center text-[11px] text-[#9A6B5C]">Kosong</div>
                 ) : (
                   list.map((c) => (
                     <div
                       key={c.id}
-                      className="p-3 rounded-xl bg-[#1C1938] border border-[#2C2857] space-y-2"
+                      className="p-3.5 rounded-2xl bg-[#FFF7ED] border border-[#F4D7BC] space-y-2"
                     >
                       <div>
-                        <div className="font-extrabold text-xs text-white">{c.fullName}</div>
-                        <div className="text-[11px] text-[#B4AEFF] font-semibold">{c.appliedPosition}</div>
-                        <div className="text-[10px] text-[#8C88B8] mt-0.5">
+                        <div className="font-extrabold text-xs text-[#7F1D1D]">{c.fullName}</div>
+                        <div className="text-[11px] text-[#DC2626] font-bold">{c.appliedPosition}</div>
+                        <div className="text-[10px] text-[#7C4A3A] mt-0.5">
                           {c.experienceYears} thn • {c.source} • {formatIDR(c.expectedSalary)}
                         </div>
                       </div>
-                      <p className="text-[10px] text-[#9E9BC7] leading-relaxed">{c.notes}</p>
+                      <p className="text-[10px] text-[#6B3E2E] leading-relaxed">{c.notes}</p>
 
                       {NEXT_STAGE[c.stage] && (
                         <div className="flex gap-1.5">
                           <button
                             onClick={() => void handleAdvance(c)}
-                            className="flex-1 py-1.5 rounded-lg bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-[11px] font-bold text-[#D7D4F5] flex items-center justify-center gap-1 cursor-pointer"
+                            className="flex-1 py-1.5 rounded-full bg-[#FFE4C7] hover:bg-[#FDBA74] text-[11px] font-extrabold text-[#7F1D1D] flex items-center justify-center gap-1 cursor-pointer transition-colors"
                           >
                             Ke {NEXT_STAGE[c.stage]}
                             <ArrowRight className="w-3 h-3" />
@@ -328,7 +328,7 @@ export const RecruitmentPage: React.FC = () => {
                           <button
                             onClick={() => void handleReject(c)}
                             title="Tolak Kandidat"
-                            className="px-2 py-1.5 rounded-lg bg-[#FB7185]/10 border border-[#FB7185]/30 text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA] cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                           </button>
@@ -340,7 +340,7 @@ export const RecruitmentPage: React.FC = () => {
                           <button
                             disabled={hiringId === c.id}
                             onClick={() => void handleHire(c)}
-                            className="flex-1 py-2 rounded-lg bg-[#34D399] text-[#0D0C1D] text-[11px] font-extrabold hover:bg-[#2BC089] disabled:opacity-60 flex items-center justify-center gap-1 cursor-pointer"
+                            className="flex-1 py-2 rounded-full bg-[#DC2626] text-white text-[11px] font-extrabold hover:bg-[#B91C1C] disabled:opacity-60 flex items-center justify-center gap-1 cursor-pointer"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
                             {hiringId === c.id ? 'Memproses...' : 'Hire → Onboarding'}
@@ -348,7 +348,7 @@ export const RecruitmentPage: React.FC = () => {
                           <button
                             onClick={() => void handleReject(c)}
                             title="Tolak Kandidat"
-                            className="px-2 py-1.5 rounded-lg bg-[#FB7185]/10 border border-[#FB7185]/30 text-[#FB7185] hover:bg-[#FB7185]/20 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] hover:bg-[#FECACA] cursor-pointer"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                           </button>
@@ -356,7 +356,7 @@ export const RecruitmentPage: React.FC = () => {
                       )}
 
                       {c.stage === 'hired' && (
-                        <div className="text-[10px] font-bold text-[#34D399] flex items-center gap-1">
+                        <div className="text-[10px] font-extrabold text-[#15803D] flex items-center gap-1">
                           <UserPlus className="w-3 h-3" />
                           Masuk HRIS Core
                         </div>

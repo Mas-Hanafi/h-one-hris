@@ -34,8 +34,8 @@ export default defineConfig(({ mode }) => {
           short_name: 'H One HRIS',
           description:
             'Multi-Tenant Indonesian HRIS SaaS: Rekrutmen, Onboarding, Absensi GPS, Cuti, KPI, Mutasi, Payroll TER 2026 & Offboarding',
-          theme_color: '#0D0C1D',
-          background_color: '#0D0C1D',
+          theme_color: '#FFF7ED',
+          background_color: '#FFF7ED',
           display: 'standalone',
           orientation: 'any',
           icons: [

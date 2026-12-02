@@ -39,7 +39,6 @@ export const AttendancePage: React.FC = () => {
   const myBranch = branches.find((b) => b.id === (myEmp?.branchId ?? session.branchId)) ?? branches[0];
   const myTodayLog = logs.find((l) => l.employeeId === session.employeeId && l.date === today);
 
-  // Explicit opt-in per UU PDP No. 27/2022 Pasal 20: only pre-checked if employee already gave consent
   useEffect(() => {
     if (myEmp && !pdpInitialized) {
       setPdpAgreed(Boolean(myEmp.pdpConsentAccepted));
@@ -47,7 +46,6 @@ export const AttendancePage: React.FC = () => {
     }
   }, [myEmp, pdpInitialized]);
 
-  // Ensure camera hardware stream is ALWAYS released when leaving page
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
@@ -251,11 +249,11 @@ export const AttendancePage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">
             Langkah 3/8 • Absensi GPS & Selfie
           </div>
-          <h2 className="text-xl font-extrabold text-white">Clock-In via Aplikasi (Geofencing Haversine)</h2>
-          <p className="text-xs text-[#9E9BC7]">
+          <h2 className="text-xl font-extrabold text-[#7F1D1D]">Clock-In via Aplikasi (Geofencing Haversine)</h2>
+          <p className="text-xs text-[#7C4A3A]">
             Validasi koordinat terhadap radius kantor ({myBranch?.geofenceRadiusMeters ?? 120}m), dukungan kamera selfie (Neon Object Storage), dan persetujuan eksplisit UU PDP.
           </p>
         </div>
@@ -263,43 +261,43 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* Clock-In Card */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#2C2857] grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="p-5 sm:p-6 rounded-[28px] m3-card grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-xs text-[#9E9BC7]">Lokasi Penempatan</div>
-              <div className="font-extrabold text-base text-white flex items-center gap-1.5 mt-0.5">
-                <MapPin className="w-4 h-4 text-[#34D399]" />
+              <div className="text-xs text-[#7C4A3A]">Lokasi Penempatan</div>
+              <div className="font-extrabold text-base text-[#7F1D1D] flex items-center gap-1.5 mt-0.5">
+                <MapPin className="w-4 h-4 text-[#DC2626]" />
                 {myBranch?.name ?? '-'}
               </div>
-              <div className="text-[11px] text-[#8C88B8] font-mono">
+              <div className="text-[11px] text-[#7C4A3A] font-mono">
                 Jam Kerja: {myBranch?.workStartTime}–{myBranch?.workEndTime} • Radius: {myBranch?.geofenceRadiusMeters}m
               </div>
             </div>
-            <span className="px-3 py-1 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF] text-xs font-mono font-bold">
+            <span className="px-3 py-1 rounded-full bg-[#FFE4C7] text-[#7F1D1D] text-xs font-mono font-extrabold">
               {today}
             </span>
           </div>
 
-          {/* Location Mode Switcher */}
+          {/* Location Mode Segmented Pill */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-[#9E9BC7]">
+            <div className="text-[11px] font-bold text-[#7C4A3A]">
               Sumber Koordinat (Mode Simulasi ditandai di Audit Log):
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 p-1 rounded-full bg-[#FFE4C7]/60 border border-[#FDBA74]/60">
               {[
-                { id: 'gps', label: 'GPS Asli Perangkat' },
-                { id: 'sim_in', label: 'Uji Dalam Radius' },
-                { id: 'sim_out', label: 'Uji Luar Radius' },
+                { id: 'gps', label: 'GPS Asli' },
+                { id: 'sim_in', label: 'Uji Dalam' },
+                { id: 'sim_out', label: 'Uji Luar' },
               ].map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setLocationMode(m.id as typeof locationMode)}
-                  className={`py-2 px-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                  className={`py-2 px-2 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
                     locationMode === m.id
-                      ? 'bg-[#7C72FF] text-white border-[#7C72FF]'
-                      : 'bg-[#0D0C1D] border-[#2C2857] text-[#9E9BC7]'
+                      ? 'bg-[#DC2626] text-white shadow-sm'
+                      : 'text-[#7F1D1D] hover:bg-[#FFE4C7]'
                   }`}
                 >
                   {m.label}
@@ -309,16 +307,16 @@ export const AttendancePage: React.FC = () => {
           </div>
 
           {/* UU PDP Explicit Opt-In Consent */}
-          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#0D0C1D] border border-[#2C2857] text-[11px] text-[#B8B5DC] cursor-pointer">
+          <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#FFF7ED] border border-[#F4D7BC] text-[11px] text-[#6B3E2E] cursor-pointer">
             <input
               type="checkbox"
               checked={pdpAgreed}
               onChange={(e) => setPdpAgreed(e.target.checked)}
-              className="mt-0.5 accent-[#34D399]"
+              className="mt-0.5 accent-[#DC2626]"
             />
             <span>
-              <strong className="text-[#34D399] inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" /> Persetujuan Eksplisit UU PDP (Pasal 20):
+              <strong className="text-[#7F1D1D] inline-flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" /> Persetujuan Eksplisit UU PDP (Pasal 20):
               </strong>{' '}
               Saya menyetujui pengambilan koordinat GPS & foto selfie hanya untuk validasi kehadiran perusahaan (retensi otomatis 90 hari).
             </span>
@@ -326,10 +324,10 @@ export const AttendancePage: React.FC = () => {
 
           {statusMsg && (
             <div
-              className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${
+              className={`p-3 rounded-2xl text-xs font-bold flex items-center gap-2 ${
                 statusMsg.type === 'ok'
-                  ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-                  : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+                  ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+                  : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
               }`}
             >
               {statusMsg.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -342,7 +340,7 @@ export const AttendancePage: React.FC = () => {
               <button
                 disabled={submitting}
                 onClick={() => void handleClockIn()}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#34D399] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#2BC089] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-3 px-5 rounded-full bg-[#DC2626] text-white text-sm font-extrabold hover:bg-[#B91C1C] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 <Clock className="w-4 h-4" />
                 {submitting ? 'Memproses...' : 'Clock-In Sekarang'}
@@ -351,13 +349,13 @@ export const AttendancePage: React.FC = () => {
               <button
                 disabled={submitting}
                 onClick={() => void handleClockOut()}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#FB7185] text-[#0D0C1D] text-sm font-extrabold hover:bg-[#F45973] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 py-3 px-5 rounded-full bg-[#7F1D1D] text-[#FFF7ED] text-sm font-extrabold hover:bg-[#991B1B] disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 {submitting ? 'Menyimpan...' : `Clock-Out (Masuk ${formatTime(myTodayLog.clockInAt)})`}
               </button>
             ) : (
-              <div className="flex-1 py-3 px-4 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] text-xs font-extrabold text-center">
+              <div className="flex-1 py-3 px-5 rounded-full bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D] text-xs font-extrabold text-center">
                 Absensi Hari Ini Selesai ({formatTime(myTodayLog.clockInAt)} – {formatTime(myTodayLog.clockOutAt)})
               </div>
             )}
@@ -365,20 +363,20 @@ export const AttendancePage: React.FC = () => {
         </div>
 
         {/* Optional Selfie Panel */}
-        <div className="p-4 rounded-2xl bg-[#0D0C1D] border border-[#2C2857] flex flex-col items-center justify-center gap-3 text-center">
+        <div className="p-5 rounded-3xl bg-[#FFF7ED] border border-[#F4D7BC] flex flex-col items-center justify-center gap-3 text-center">
           {cameraActive ? (
             <>
-              <video ref={videoRef} className="w-48 h-48 rounded-2xl object-cover border border-[#7C72FF]" muted playsInline />
+              <video ref={videoRef} className="w-48 h-48 rounded-3xl object-cover border-2 border-[#DC2626]" muted playsInline />
               <div className="flex gap-2">
                 <button
                   onClick={captureSelfie}
-                  className="px-4 py-2 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-[#DC2626] text-white text-xs font-extrabold cursor-pointer"
                 >
                   Ambil Foto
                 </button>
                 <button
                   onClick={stopCamera}
-                  className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-[#FFE4C7] text-[#7F1D1D] text-xs font-bold cursor-pointer"
                 >
                   Batal
                 </button>
@@ -386,26 +384,26 @@ export const AttendancePage: React.FC = () => {
             </>
           ) : selfieDataUrl ? (
             <>
-              <img src={selfieDataUrl} alt="Selfie Absensi" className="w-40 h-40 rounded-2xl object-cover border-2 border-[#34D399]" />
+              <img src={selfieDataUrl} alt="Selfie Absensi" className="w-40 h-40 rounded-3xl object-cover border-2 border-[#F97316]" />
               <button
                 onClick={() => setSelfieDataUrl(null)}
-                className="text-xs font-bold text-[#FB7185] hover:underline cursor-pointer"
+                className="text-xs font-extrabold text-[#DC2626] hover:underline cursor-pointer"
               >
                 Hapus / Foto Ulang
               </button>
             </>
           ) : (
             <>
-              <div className="w-14 h-14 rounded-2xl bg-[#1C1938] border border-[#2C2857] flex items-center justify-center text-[#7C72FF]">
+              <div className="w-14 h-14 rounded-2xl bg-[#FFE4C7] border border-[#FDBA74] flex items-center justify-center text-[#DC2626]">
                 <Camera className="w-7 h-7" />
               </div>
-              <div className="text-xs font-bold text-white">Verifikasi Selfie (Opsional)</div>
-              <div className="text-[11px] text-[#8C88B8] max-w-xs">
+              <div className="text-xs font-extrabold text-[#7F1D1D]">Verifikasi Selfie (Opsional)</div>
+              <div className="text-[11px] text-[#7C4A3A] max-w-xs">
                 Aktifkan kamera depan untuk melampirkan bukti kehadiran pada private bucket Neon Object Storage.
               </div>
               <button
                 onClick={() => void startCamera()}
-                className="px-4 py-2 rounded-xl bg-[#1C1938] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white cursor-pointer"
+                className="px-5 py-2 rounded-full bg-[#FFE4C7] border border-[#FDBA74] hover:bg-[#FDBA74] text-xs font-extrabold text-[#7F1D1D] cursor-pointer"
               >
                 Buka Kamera Selfie
               </button>
@@ -415,12 +413,12 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* Attendance Log Table */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3 mb-4">
-        <h3 className="font-extrabold text-sm text-white">Rekap Kehadiran ({visibleLogs.length})</h3>
+      <div className="p-5 sm:p-6 rounded-[28px] m3-card space-y-3 mb-4">
+        <h3 className="font-extrabold text-sm text-[#7F1D1D]">Rekap Kehadiran ({visibleLogs.length})</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#272350] text-[#8C88B8]">
+              <tr className="border-b border-[#F4D7BC] text-[#7C4A3A]">
                 <th className="py-2 pr-3">Karyawan</th>
                 <th className="py-2 px-3">Tanggal</th>
                 <th className="py-2 px-3">Masuk / Pulang</th>
@@ -428,30 +426,30 @@ export const AttendancePage: React.FC = () => {
                 <th className="py-2 pl-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#221E45]">
+            <tbody className="divide-y divide-[#F7E3D0]">
               {visibleLogs.map((l) => (
                 <tr key={l.id}>
-                  <td className="py-2.5 pr-3 font-bold text-white flex items-center gap-2">
+                  <td className="py-2.5 pr-3 font-extrabold text-[#2B1210] flex items-center gap-2">
                     {l.selfieDataUrl && (
-                      <img src={l.selfieDataUrl} alt="" className="w-7 h-7 rounded-lg object-cover border border-[#34D399]" />
+                      <img src={l.selfieDataUrl} alt="" className="w-7 h-7 rounded-full object-cover border border-[#F97316]" />
                     )}
                     <span>{l.employeeName}</span>
                   </td>
-                  <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">{l.date}</td>
-                  <td className="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">
+                  <td className="py-2.5 px-3 font-mono text-[11px] text-[#7C4A3A] whitespace-nowrap">{l.date}</td>
+                  <td className="py-2.5 px-3 font-mono text-[11px] text-[#2B1210] whitespace-nowrap">
                     {formatTime(l.clockInAt)} – {formatTime(l.clockOutAt)}
                   </td>
                   <td className="py-2.5 px-3 font-mono text-[11px] tabular-nums whitespace-nowrap">
-                    <span className={l.isSimulatedLocation ? 'text-[#FBBF24]' : 'text-[#34D399]'}>
+                    <span className={l.isSimulatedLocation ? 'text-[#C2410C] font-bold' : 'text-[#15803D] font-bold'}>
                       {l.distanceMeters}m {l.isSimulatedLocation ? '(Simulasi Uji)' : '(GPS Asli)'}
                     </span>
                   </td>
                   <td className="py-2.5 pl-3 whitespace-nowrap">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
                         l.status === 'on_time'
-                          ? 'bg-[#34D399]/15 text-[#34D399]'
-                          : 'bg-[#F59E0B]/15 text-[#FBBF24]'
+                          ? 'bg-[#DCFCE7] text-[#15803D]'
+                          : 'bg-[#FFE4C7] text-[#C2410C]'
                       }`}
                     >
                       {l.status === 'on_time' ? 'Tepat Waktu' : `Telat ${l.lateMinutes} mnt`}

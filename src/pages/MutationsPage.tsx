@@ -59,7 +59,6 @@ export const MutationsPage: React.FC = () => {
     [selectableEmps, empId]
   );
 
-  // Sync form fields whenever selected employee changes (eliminates stale/hardcoded "Head Barista" bug)
   useEffect(() => {
     if (!selectedEmployee) return;
     setEmpId(selectedEmployee.id);
@@ -69,7 +68,6 @@ export const MutationsPage: React.FC = () => {
     setNewSalary(String(selectedEmployee.baseSalary));
   }, [selectedEmployee?.id]);
 
-  // Strict RBAC scoping on mutation requests & career history
   const visibleRequests = requests.filter((r) => {
     if (session.role === 'employee') return r.employeeId === session.employeeId;
     if (session.role === 'manager') return r.currentBranchId === session.branchId || r.newBranchId === session.branchId;
@@ -135,11 +133,11 @@ export const MutationsPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">
+        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">
           Langkah 6/8 • Mutasi & Promosi (Effective-Dated)
         </div>
-        <h2 className="text-xl font-extrabold text-white">Usulan Promosi, Mutasi Cabang & Penyesuaian Gaji</h2>
-        <p className="text-xs text-[#9E9BC7]">
+        <h2 className="text-xl font-extrabold text-[#7F1D1D]">Usulan Promosi, Mutasi Cabang & Penyesuaian Gaji</h2>
+        <p className="text-xs text-[#7C4A3A]">
           Persetujuan HR Admin (anti self-approval) otomatis memperbarui Jabatan, Grade, Cabang, dan Gaji di HRIS Core sambil menyimpan riwayat karir historis.
         </p>
       </div>
@@ -148,8 +146,8 @@ export const MutationsPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -161,18 +159,18 @@ export const MutationsPage: React.FC = () => {
         {canPropose && (
           <form
             onSubmit={handlePropose}
-            className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3 self-start"
+            className="p-5 rounded-[28px] m3-card space-y-3 self-start"
           >
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-[#7C72FF]" />
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-[#DC2626]" />
               Buat Usulan Mutasi / Promosi
             </h3>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Karyawan</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Karyawan</label>
               <select
                 value={selectedEmployee?.id ?? ''}
                 onChange={(e) => setEmpId(e.target.value)}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               >
                 {selectableEmps.map((e) => (
                   <option key={e.id} value={e.id}>
@@ -183,11 +181,11 @@ export const MutationsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Tipe</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Tipe</label>
                 <select
                   value={mutationType}
                   onChange={(e) => setMutationType(e.target.value as MutationType)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-xs text-[#2B1210]"
                 >
                   <option value="promotion">Promosi</option>
                   <option value="transfer">Mutasi Cabang</option>
@@ -196,21 +194,21 @@ export const MutationsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Tanggal Efektif</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Tanggal Efektif</label>
                 <input
                   type="date"
                   value={effectiveDate}
                   onChange={(e) => setEffectiveDate(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-xs text-[#2B1210]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Cabang Tujuan</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Cabang Tujuan</label>
               <select
                 value={newBranchId}
                 onChange={(e) => setNewBranchId(e.target.value)}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               >
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>
@@ -221,27 +219,27 @@ export const MutationsPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Jabatan Baru</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Jabatan Baru</label>
                 <input
                   required
                   value={newPosition}
                   onChange={(e) => setNewPosition(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Grade Baru</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Grade Baru</label>
                 <input
                   required
                   value={newGrade}
                   onChange={(e) => setNewGrade(e.target.value)}
                   placeholder="cth: L3 Lead"
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Gaji Pokok Baru (Rp)</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Gaji Pokok Baru (Rp)</label>
               <input
                 type="number"
                 min={1000000}
@@ -249,22 +247,22 @@ export const MutationsPage: React.FC = () => {
                 required
                 value={newSalary}
                 onChange={(e) => setNewSalary(e.target.value)}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs font-bold text-white tabular-nums"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs font-extrabold text-[#7F1D1D] tabular-nums"
               />
             </div>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Alasan / Justifikasi</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Alasan / Justifikasi</label>
               <textarea
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Mis. Skor KPI Grade A & memimpin shift..."
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
             >
               Ajukan ke HR Admin
             </button>
@@ -278,47 +276,47 @@ export const MutationsPage: React.FC = () => {
               return (
                 <div
                   key={req.id}
-                  className="p-4 rounded-2xl bg-[#15132B] border border-[#272350] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-3xl m3-card flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <ArrowUpDown className="w-4 h-4 text-[#7C72FF]" />
-                      <span className="font-extrabold text-sm text-white">{req.employeeName}</span>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF]">
+                      <ArrowUpDown className="w-4 h-4 text-[#F97316]" />
+                      <span className="font-extrabold text-sm text-[#7F1D1D]">{req.employeeName}</span>
+                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D]">
                         {MUTATION_LABEL[req.mutationType] ?? req.mutationType}
                       </span>
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                           req.status === 'approved'
-                            ? 'bg-[#34D399]/15 text-[#34D399]'
+                            ? 'bg-[#DCFCE7] text-[#15803D]'
                             : req.status === 'rejected'
-                            ? 'bg-[#FB7185]/15 text-[#FB7185]'
-                            : 'bg-[#F59E0B]/15 text-[#FBBF24]'
+                            ? 'bg-[#FEE2E2] text-[#991B1B]'
+                            : 'bg-[#FFEDD5] text-[#C2410C]'
                         }`}
                       >
                         {STATUS_LABEL[req.status]}
                       </span>
                     </div>
-                    <div className="text-xs text-[#E2E0FF] font-semibold">
+                    <div className="text-xs text-[#2B1210] font-semibold">
                       {req.currentPosition} ({req.currentGrade}) →{' '}
-                      <strong className="text-[#34D399]">
+                      <strong className="text-[#DC2626]">
                         {req.newPosition} ({req.newGrade})
                       </strong>{' '}
                       • Efektif {formatDate(req.effectiveDate)}
                     </div>
                     {(session.role === 'hr_admin' || session.employeeId === req.employeeId) && (
-                      <div className="text-[11px] text-[#9E9BC7] tabular-nums">
-                        Gaji: {formatIDR(req.currentBaseSalary)} → <strong className="text-white">{formatIDR(req.newBaseSalary)}</strong>
+                      <div className="text-[11px] text-[#7C4A3A] tabular-nums">
+                        Gaji: {formatIDR(req.currentBaseSalary)} → <strong className="text-[#7F1D1D]">{formatIDR(req.newBaseSalary)}</strong>
                       </div>
                     )}
-                    <div className="text-[11px] text-[#8C88B8]">
+                    <div className="text-[11px] text-[#7C4A3A]">
                       Pengusul: {req.proposedByName} — {req.reason}
                     </div>
                   </div>
 
                   {canApprove && req.status === 'pending' && (
                     isOwnRequest ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#FBBF24] px-2.5 py-1 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9A3412] px-3 py-1.5 rounded-full bg-[#FFE4C7] border border-[#FDBA74] shrink-0">
                         <ShieldAlert className="w-3.5 h-3.5" />
                         Butuh persetujuan pihak lain (SoD)
                       </span>
@@ -326,14 +324,14 @@ export const MutationsPage: React.FC = () => {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => void handleReview(req.id, 'approved')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#15803D] text-white text-xs font-extrabold cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Setujui & Terapkan
                         </button>
                         <button
                           onClick={() => void handleReview(req.id, 'rejected')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FB7185]/15 text-[#FB7185] text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           Tolak
@@ -346,25 +344,24 @@ export const MutationsPage: React.FC = () => {
             })}
           </div>
 
-          {/* Career History Log (Scoped by Role & Branch) */}
-          <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
-            <h3 className="font-extrabold text-sm text-white">Log Riwayat Karir (Effective-Dated)</h3>
+          <div className="p-5 rounded-[28px] m3-card space-y-3">
+            <h3 className="font-extrabold text-sm text-[#7F1D1D]">Log Riwayat Karir (Effective-Dated)</h3>
             <div className="space-y-2">
               {visibleHistories.slice(0, 10).map((h) => {
                 const emp = empMap.get(h.employeeId);
                 return (
                   <div
                     key={h.id}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs py-2 border-b border-[#221E45] last:border-0"
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs py-2 border-b border-[#F7E3D0] last:border-0"
                   >
                     <div>
-                      <span className="font-bold text-white">{emp?.fullName ?? '-'}</span>
-                      <span className="mx-2 text-[#7C72FF] font-bold uppercase text-[10px]">{h.eventType}</span>
-                      <span className="text-[#9E9BC7]">
+                      <span className="font-extrabold text-[#2B1210]">{emp?.fullName ?? '-'}</span>
+                      <span className="mx-2 text-[#DC2626] font-extrabold uppercase text-[10px]">{h.eventType}</span>
+                      <span className="text-[#7C4A3A]">
                         {h.previousPosition ? `${h.previousPosition} → ${h.newPosition}` : h.newPosition}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#8C88B8]">{formatDate(h.effectiveDate)}</span>
+                    <span className="font-mono text-[11px] text-[#7C4A3A]">{formatDate(h.effectiveDate)}</span>
                   </div>
                 );
               })}

@@ -14,7 +14,6 @@ export const KpiPage: React.FC = () => {
   const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
   const reviews = useLiveQuery(() => db.kpiReviews.orderBy('createdAt').reverse().toArray(), []) ?? [];
 
-  // SoD: neither HR Admin nor Manager can evaluate themselves
   const evaluableEmps = employees.filter((e) => {
     if (e.status === 'exited' || e.id === session.employeeId) return false;
     if (session.role === 'manager') return e.branchId === session.branchId;
@@ -74,11 +73,11 @@ export const KpiPage: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">
+        <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#F97316]">
           Langkah 5/8 • KPI & Penilaian Atasan
         </div>
-        <h2 className="text-xl font-extrabold text-white">Evaluasi Kinerja Berbobot → Skor HRIS Core & Bonus</h2>
-        <p className="text-xs text-[#9E9BC7]">
+        <h2 className="text-xl font-extrabold text-[#7F1D1D]">Evaluasi Kinerja Berbobot → Skor HRIS Core & Bonus</h2>
+        <p className="text-xs text-[#7C4A3A]">
           Skor KPI otomatis memperbarui profil HRIS Core, menjadi dasar usulan promosi (Langkah 6), dan meneruskan rekomendasi bonus satu kali bayar ke Payroll (Langkah 7).
         </p>
       </div>
@@ -87,8 +86,8 @@ export const KpiPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -100,20 +99,20 @@ export const KpiPage: React.FC = () => {
         {canEvaluate && (
           <form
             onSubmit={handleSubmit}
-            className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-4 self-start"
+            className="p-5 rounded-[28px] m3-card space-y-4 self-start"
           >
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-[#7C72FF]" />
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-[#DC2626]" />
               Input Penilaian KPI
             </h3>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Karyawan</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Karyawan</label>
                 <select
                   value={targetEmpId || evaluableEmps[0]?.id || ''}
                   onChange={(e) => setTargetEmpId(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-xs text-[#2B1210]"
                 >
                   {evaluableEmps.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -123,12 +122,12 @@ export const KpiPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Periode</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Periode</label>
                 <input
                   required
                   value={period}
                   onChange={(e) => setPeriod(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
                 />
               </div>
             </div>
@@ -141,8 +140,8 @@ export const KpiPage: React.FC = () => {
               ].map((row) => (
                 <div key={row.label} className="space-y-1">
                   <div className="flex justify-between">
-                    <span className="text-[#B8B5DC]">{row.label}</span>
-                    <strong className="text-[#34D399] tabular-nums">{row.val}/100</strong>
+                    <span className="text-[#6B3E2E] font-medium">{row.label}</span>
+                    <strong className="text-[#DC2626] tabular-nums">{row.val}/100</strong>
                   </div>
                   <input
                     type="range"
@@ -150,91 +149,90 @@ export const KpiPage: React.FC = () => {
                     max={100}
                     value={row.val}
                     onChange={(e) => row.set(Number(e.target.value))}
-                    className="w-full accent-[#7C72FF]"
+                    className="w-full accent-[#DC2626]"
                   />
                 </div>
               ))}
             </div>
 
-            <div className="p-3 rounded-xl bg-[#0D0C1D] border border-[#7C72FF]/40 flex items-center justify-between text-xs">
-              <span className="text-[#9E9BC7]">Estimasi Skor Akhir</span>
-              <span className="font-extrabold text-[#34D399] text-sm tabular-nums">
+            <div className="p-3.5 rounded-2xl bg-[#FFE4C7] border border-[#FDBA74] flex items-center justify-between text-xs">
+              <span className="text-[#7F1D1D] font-bold">Estimasi Skor Akhir</span>
+              <span className="font-extrabold text-[#DC2626] text-sm tabular-nums">
                 {previewFinal} • Grade {previewGrade}
               </span>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Rekomendasi Bonus KPI (Rp)</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Rekomendasi Bonus KPI (Rp)</label>
               <input
                 type="number"
                 min={0}
                 step={50000}
                 value={bonus}
                 onChange={(e) => setBonus(e.target.value)}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs font-bold text-white tabular-nums"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs font-extrabold text-[#7F1D1D] tabular-nums"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Catatan Atasan</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Catatan Atasan</label>
               <textarea
                 rows={2}
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
                 placeholder="Kekuatan & area pengembangan..."
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
             >
               Finalisasi Skor KPI
             </button>
           </form>
         )}
 
-        {/* KPI Cards List */}
         <div className={`${canEvaluate ? 'lg:col-span-2' : 'lg:col-span-3'} space-y-3`}>
           {visibleReviews.map((r) => (
-            <div key={r.id} className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
+            <div key={r.id} className="p-5 rounded-[28px] m3-card space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-extrabold text-base text-white flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-[#7C72FF]" />
+                  <div className="font-extrabold text-base text-[#7F1D1D] flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-[#DC2626]" />
                     {r.employeeName}
                   </div>
-                  <div className="text-xs text-[#9E9BC7]">
+                  <div className="text-xs text-[#7C4A3A]">
                     Periode {r.period} • Penilai: {r.reviewerName}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] font-extrabold text-xs tabular-nums flex items-center gap-1">
+                  <span className="px-3 py-1 rounded-full bg-[#DCFCE7] text-[#15803D] font-extrabold text-xs tabular-nums flex items-center gap-1">
                     <Award className="w-3.5 h-3.5" />
                     Skor {r.finalScore} (Grade {r.grade})
                   </span>
                   {r.recommendedBonus > 0 && (
-                    <span className="px-2.5 py-1 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF] font-bold text-xs tabular-nums">
+                    <span className="px-3 py-1 rounded-full bg-[#FFE4C7] text-[#7F1D1D] font-extrabold text-xs tabular-nums">
                       Bonus {formatIDR(r.recommendedBonus)} {r.bonusPaidRunId ? '(Dibayar)' : '(Belum Cair)'}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {r.criteria.map((c) => (
-                  <div key={c.id} className="p-3 rounded-xl bg-[#0D0C1D] border border-[#2C2857] text-xs">
-                    <div className="text-[11px] text-[#9E9BC7]">{c.title}</div>
+                  <div key={c.id} className="p-3.5 rounded-2xl bg-[#FFF7ED] border border-[#F4D7BC] text-xs">
+                    <div className="text-[11px] text-[#7C4A3A] font-medium">{c.title}</div>
                     <div className="flex items-baseline justify-between mt-1.5">
-                      <span className="text-[10px] text-[#7C72FF] font-bold">Bobot {c.weightPct}%</span>
-                      <span className="font-extrabold text-white tabular-nums">{c.actualScore}</span>
+                      <span className="text-[10px] text-[#F97316] font-extrabold">Bobot {c.weightPct}%</span>
+                      <span className="font-extrabold text-[#7F1D1D] tabular-nums">{c.actualScore}</span>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="text-xs text-[#B8B5DC] italic border-t border-[#221E45] pt-2.5">
+              <div className="text-xs text-[#6B3E2E] italic border-t border-[#F4D7BC] pt-2.5">
                 "{r.feedback}"
               </div>
             </div>

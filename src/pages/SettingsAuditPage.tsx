@@ -205,14 +205,14 @@ export const SettingsAuditPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-white">Kepatuhan UU PDP, Parameter BPJS 2026 & Audit Log</h2>
-          <p className="text-xs text-[#9E9BC7]">
+          <h2 className="text-xl font-extrabold text-[#7F1D1D]">Kepatuhan UU PDP, Parameter BPJS 2026 & Audit Log</h2>
+          <p className="text-xs text-[#7C4A3A]">
             Konfigurasi parameter regulasi Indonesia, radius geofencing cabang, hak subjek data UU PDP, dan jejak audit setiap aksi HR sensitif.
           </p>
         </div>
         <button
           onClick={() => void handleReset()}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#FB7185]/40 text-[#FB7185] text-xs font-bold hover:bg-[#FB7185]/10 self-start cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-xs font-extrabold hover:bg-[#FECACA] self-start cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Reset Data Demo
@@ -223,8 +223,8 @@ export const SettingsAuditPage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -234,33 +234,33 @@ export const SettingsAuditPage: React.FC = () => {
 
       {/* Neon Cloud Backend Health Card */}
       {isNeonHrisConfigured && (
-        <div className="p-5 rounded-2xl bg-[#15132B] border border-[#7C72FF]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-5 rounded-[28px] bg-[#FFE4C7]/65 border border-[#FDBA74] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-              <Cloud className="w-4 h-4 text-[#7C72FF]" />
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+              <Cloud className="w-4 h-4 text-[#DC2626]" />
               Koneksi Neon Cloud Backend (5 Layanan)
             </h3>
-            <p className="text-xs text-[#9E9BC7] mt-0.5">
+            <p className="text-xs text-[#7C4A3A] mt-0.5">
               Lakebase Postgres • Neon Functions (hrisapi) • Object Storage (documents) • AI Gateway • Realtime
             </p>
             {neonHealth && (
-              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+                <span className="px-3 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
                   Postgres: {neonHealth.postgres.database} ({neonHealth.branch})
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">
+                <span className="px-3 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
                   Storage: {neonHealth.services.objectStorage ? 'Aktif' : 'Off'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">
+                <span className="px-3 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
                   AI Gateway: {neonHealth.services.aiGateway ? 'Aktif' : 'Off'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[#34D399]">
+                <span className="px-3 py-0.5 rounded-full bg-[#DCFCE7] text-[#15803D]">
                   Realtime: {neonHealth.services.realtime ? 'Aktif' : 'Off'}
                 </span>
               </div>
             )}
             {neonErr && (
-              <div className="mt-2 text-xs font-bold text-[#FB7185] flex items-center gap-1.5">
+              <div className="mt-2 text-xs font-bold text-[#DC2626] flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>{neonErr}</span>
               </div>
@@ -269,7 +269,7 @@ export const SettingsAuditPage: React.FC = () => {
           <button
             onClick={() => void handleCheckNeon()}
             disabled={checking}
-            className="px-4 py-2 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] shrink-0 self-start sm:self-auto cursor-pointer"
+            className="px-5 py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] shrink-0 self-start sm:self-auto cursor-pointer shadow-sm"
           >
             {checking ? 'Memeriksa...' : 'Tes Koneksi Neon'}
           </button>
@@ -281,27 +281,27 @@ export const SettingsAuditPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <form
             onSubmit={handleSaveCompanyParams}
-            className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3"
+            className="p-5 rounded-[28px] m3-card space-y-3"
           >
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#34D399]" />
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-[#DC2626]" />
               Parameter Regulasi Payroll Indonesia 2026 (Editable)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <div>
-                <label className="text-[10px] font-bold text-[#8C88B8] block mb-1">NPWP Perusahaan</label>
+                <label className="text-[10px] font-bold text-[#7C4A3A] block mb-1">NPWP Perusahaan</label>
                 <input
                   value={companyNpwp}
                   onChange={(e) => setCompanyNpwp(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-white font-mono"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-[#2B1210] font-mono"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-[#8C88B8] block mb-1">Kelas Risiko JKK (PP 44/2015)</label>
+                <label className="text-[10px] font-bold text-[#7C4A3A] block mb-1">Kelas Risiko JKK (PP 44/2015)</label>
                 <select
                   value={jkkRate}
                   onChange={(e) => setJkkRate(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-2.5 py-2 text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3 py-2 text-[#2B1210]"
                 >
                   {JKK_RISK_CLASSES.map((c) => (
                     <option key={c.rate} value={String(c.rate)}>
@@ -311,51 +311,51 @@ export const SettingsAuditPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-[#8C88B8] block mb-1">Plafon BPJS Kesehatan (Rp)</label>
+                <label className="text-[10px] font-bold text-[#7C4A3A] block mb-1">Plafon BPJS Kesehatan (Rp)</label>
                 <input
                   type="number"
                   min={1000000}
                   step={100000}
                   value={bpjsKesCap}
                   onChange={(e) => setBpjsKesCap(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-[#34D399] font-extrabold tabular-nums"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-[#7F1D1D] font-extrabold tabular-nums"
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-[#8C88B8] block mb-1">Plafon BPJS JP Mar 2026 (Rp)</label>
+                <label className="text-[10px] font-bold text-[#7C4A3A] block mb-1">Plafon BPJS JP Mar 2026 (Rp)</label>
                 <input
                   type="number"
                   min={1000000}
                   step={10000}
                   value={bpjsJpCap}
                   onChange={(e) => setBpjsJpCap(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-[#34D399] font-extrabold tabular-nums"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-[#7F1D1D] font-extrabold tabular-nums"
                 />
               </div>
             </div>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold hover:bg-[#2BC089] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
             >
               <Save className="w-3.5 h-3.5" />
               Simpan Parameter Regulasi
             </button>
           </form>
 
-          <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#7C72FF]" />
+          <div className="p-5 rounded-[28px] m3-card space-y-3">
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#F97316]" />
               Lokasi Cabang & Radius Geofencing (H One Suite)
             </h3>
             <div className="space-y-2">
               {branches.map((b) => (
                 <div
                   key={b.id}
-                  className="p-3 rounded-xl bg-[#0D0C1D] border border-[#2C2857] flex items-center justify-between gap-2 text-xs"
+                  className="p-3 rounded-2xl bg-[#FFF7ED] border border-[#F4D7BC] flex items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-white">{b.name}</div>
-                    <div className="text-[10px] font-mono text-[#8C88B8]">
+                    <div className="font-extrabold text-[#7F1D1D]">{b.name}</div>
+                    <div className="text-[10px] font-mono text-[#7C4A3A]">
                       ({b.latitude}, {b.longitude}) • {b.workStartTime}–{b.workEndTime}
                     </div>
                   </div>
@@ -364,7 +364,7 @@ export const SettingsAuditPage: React.FC = () => {
                       aria-label={`Radius ${b.name}`}
                       value={b.geofenceRadiusMeters}
                       onChange={(e) => void handleUpdateBranchRadius(b.id, b.name, Number(e.target.value))}
-                      className="rounded-lg bg-[#15132B] border border-[#34D399]/40 text-[#34D399] font-bold text-[11px] px-2 py-1"
+                      className="rounded-full bg-[#FFE4C7] border border-[#FDBA74] text-[#7F1D1D] font-extrabold text-[11px] px-3 py-1"
                     >
                       {[50, 100, 120, 150, 200, 300, 500].map((r) => (
                         <option key={r} value={r}>
@@ -381,13 +381,13 @@ export const SettingsAuditPage: React.FC = () => {
       )}
 
       {/* UU PDP Data Subject Rights Panel */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#34D399]/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="p-5 rounded-[28px] m3-card border-2 border-[#FDBA74] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#34D399]" />
+          <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+            <Shield className="w-4 h-4 text-[#DC2626]" />
             Hak Subjek Data & Retensi UU PDP (UU No. 27 Tahun 2022)
           </h3>
-          <p className="text-xs text-[#9E9BC7]">
+          <p className="text-xs text-[#7C4A3A]">
             Ekspor salinan data pribadi karyawan (Pasal 13 Portabilitas Data) dan bersihkan foto selfie absensi melewati batas retensi 90 hari.
           </p>
         </div>
@@ -395,7 +395,7 @@ export const SettingsAuditPage: React.FC = () => {
           <select
             value={selectedPdpEmpId || employees[0]?.id || ''}
             onChange={(e) => setSelectedPdpEmpId(e.target.value)}
-            className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+            className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
           >
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
@@ -405,14 +405,14 @@ export const SettingsAuditPage: React.FC = () => {
           </select>
           <button
             onClick={() => void handleExportSubjectPii()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#7F1D1D] text-[#FFF7ED] text-xs font-extrabold hover:bg-[#991B1B] cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Ekspor PII (JSON)
           </button>
           <button
             onClick={() => void handlePurgeExpiredSelfies()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D0C1D] border border-[#F59E0B]/40 text-[#FBBF24] text-xs font-bold hover:bg-[#F59E0B]/10 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFE4C7] border border-[#F97316] text-[#9A3412] text-xs font-extrabold hover:bg-[#FDBA74] cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Purge Selfie &gt;90 Hr
@@ -421,17 +421,17 @@ export const SettingsAuditPage: React.FC = () => {
       </div>
 
       {/* Audit Trail UU PDP */}
-      <div className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3">
+      <div className="p-5 sm:p-6 rounded-[28px] m3-card space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-            <Shield className="w-4 h-4 text-[#7C72FF]" />
+          <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-2">
+            <Shield className="w-4 h-4 text-[#F97316]" />
             Audit Trail UU PDP ({filteredLogs.length} aktivitas tercatat)
           </h3>
           <div className="flex items-center gap-2">
             <select
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value)}
-              className="rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-1.5 text-xs text-white"
+              className="rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-1.5 text-xs text-[#2B1210]"
             >
               <option value="all">Semua Modul</option>
               {modules.map((m) => (
@@ -442,9 +442,9 @@ export const SettingsAuditPage: React.FC = () => {
             </select>
             <button
               onClick={handleExportAuditCsv}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0D0C1D] border border-[#2C2857] hover:border-[#7C72FF] text-xs font-bold text-white cursor-pointer"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#FFE4C7] hover:bg-[#FDBA74] text-xs font-extrabold text-[#7F1D1D] cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-[#7C72FF]" />
+              <Download className="w-3.5 h-3.5 text-[#DC2626]" />
               Export CSV
             </button>
           </div>
@@ -452,7 +452,7 @@ export const SettingsAuditPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#272350] text-[#8C88B8]">
+              <tr className="border-b border-[#F4D7BC] text-[#7C4A3A]">
                 <th className="py-2 pr-3">Waktu</th>
                 <th className="py-2 px-3">Aktor</th>
                 <th className="py-2 px-3">Modul / Aksi</th>
@@ -460,20 +460,20 @@ export const SettingsAuditPage: React.FC = () => {
                 <th className="py-2 pl-3">Detail</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#221E45]">
+            <tbody className="divide-y divide-[#F7E3D0]">
               {filteredLogs.slice(0, 40).map((log) => (
                 <tr key={log.id}>
-                  <td className="py-2.5 pr-3 font-mono text-[11px] whitespace-nowrap text-[#8C88B8]">
+                  <td className="py-2.5 pr-3 font-mono text-[11px] whitespace-nowrap text-[#7C4A3A]">
                     {formatDateTime(log.createdAt)}
                   </td>
-                  <td className="py-2.5 px-3 font-bold text-white whitespace-nowrap">{log.actorName}</td>
+                  <td className="py-2.5 px-3 font-extrabold text-[#2B1210] whitespace-nowrap">{log.actorName}</td>
                   <td className="py-2.5 px-3 whitespace-nowrap">
-                    <span className="px-2 py-0.5 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF] text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] text-[10px] font-extrabold">
                       {log.module}: {log.action}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 font-semibold text-[#34D399] whitespace-nowrap">{log.targetName}</td>
-                  <td className="py-2.5 pl-3 text-[#9E9BC7]">{log.detail}</td>
+                  <td className="py-2.5 px-3 font-extrabold text-[#DC2626] whitespace-nowrap">{log.targetName}</td>
+                  <td className="py-2.5 pl-3 text-[#6B3E2E]">{log.detail}</td>
                 </tr>
               ))}
             </tbody>

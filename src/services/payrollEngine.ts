@@ -631,16 +631,16 @@ export function printPayslipPdf(item: PayrollItem, periodLabel: string, companyN
   <title>Slip Gaji — ${escapeHtml(item.employeeName)} (${escapeHtml(periodLabel)})</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; color: #111827; margin: 0; padding: 32px; background: #fff; }
-    .box { max-width: 680px; margin: 0 auto; border: 1px solid #E5E7EB; border-radius: 12px; padding: 28px; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0D0C1D; padding-bottom: 16px; margin-bottom: 20px; }
-    .badge { background: #7C72FF; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .box { max-width: 680px; margin: 0 auto; border: 1px solid #FDBA74; border-radius: 24px; padding: 28px; background: #FFFBF7; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #7F1D1D; padding-bottom: 16px; margin-bottom: 20px; }
+    .badge { background: #DC2626; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; font-size: 13px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 8px 4px; border-bottom: 1px solid #F3F4F6; }
-    th { text-align: left; color: #6B7280; font-size: 11px; text-transform: uppercase; }
+    th, td { padding: 8px 4px; border-bottom: 1px solid #FFE4C7; }
+    th { text-align: left; color: #7C4A3A; font-size: 11px; text-transform: uppercase; }
     .right { text-align: right; font-variant-numeric: tabular-nums; }
-    .thp { background: #0D0C1D; color: #fff; padding: 16px 20px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
-    .muted { color: #6B7280; font-size: 11px; }
+    .thp { background: #7F1D1D; color: #FFF7ED; padding: 16px 20px; border-radius: 18px; display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+    .muted { color: #7C4A3A; font-size: 11px; }
   </style>
 </head>
 <body>
@@ -733,7 +733,7 @@ export function printContractPdf(emp: Employee, company: Company, branchName: st
   <title>Perjanjian Kerja ${escapeHtml(emp.employmentType)} — ${escapeHtml(emp.fullName)}</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; padding: 36px; line-height: 1.6; max-width: 700px; margin: 0 auto; }
-    .top { border-bottom: 2px solid #0D0C1D; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .top { border-bottom: 2px solid #7F1D1D; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
     h2 { text-align: center; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
     .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 48px; text-align: center; }
   </style>
@@ -776,7 +776,7 @@ export function printPaklaringPdf(
   <title>Surat Pengalaman Kerja (Paklaring) — ${escapeHtml(emp.fullName)}</title>
   <style>
     body { font-family: 'Segoe UI', Arial, sans-serif; color: #111; padding: 40px; line-height: 1.7; max-width: 680px; margin: 0 auto; }
-    .top { border-bottom: 2px solid #0D0C1D; padding-bottom: 14px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
+    .top { border-bottom: 2px solid #7F1D1D; padding-bottom: 14px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
     h2 { text-align: center; text-transform: uppercase; font-size: 17px; margin-bottom: 24px; }
   </style>
 </head>

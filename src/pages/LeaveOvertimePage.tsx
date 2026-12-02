@@ -32,13 +32,11 @@ export const LeaveOvertimePage: React.FC = () => {
   const [tab, setTab] = useState<'leave' | 'overtime'>('leave');
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Leave form
   const [leaveType, setLeaveType] = useState<LeaveType>('annual');
   const [startDate, setStartDate] = useState(todayYmd());
   const [days, setDays] = useState('2');
   const [reason, setReason] = useState('');
 
-  // Overtime form
   const [otDate, setOtDate] = useState(todayYmd());
   const [otDayType, setOtDayType] = useState<OvertimeDayType>('workday');
   const [otHours, setOtHours] = useState('2');
@@ -142,18 +140,18 @@ export const LeaveOvertimePage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-[#7C72FF]">
+          <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">
             Langkah 4/8 • Cuti & Lembur
           </div>
-          <h2 className="text-xl font-extrabold text-white">Approval Cuti (Saldo Ledger) & Lembur PP 35/2021</h2>
-          <p className="text-xs text-[#9E9BC7]">
+          <h2 className="text-xl font-extrabold text-[#7F1D1D]">Approval Cuti (Saldo Ledger) & Lembur PP 35/2021</h2>
+          <p className="text-xs text-[#7C4A3A]">
             Validasi saldo cuti & anti self-approval (SoD); batas lembur hari kerja maks 4 jam/hari & 18 jam/minggu; Unpaid Leave & Lembur tersinkron ke Payroll.
           </p>
         </div>
 
         {myEmp && (
-          <div className="px-4 py-2 rounded-2xl bg-[#15132B] border border-[#34D399]/40 text-xs self-start">
-            Saldo Cuti Anda: <strong className="text-[#34D399] text-sm tabular-nums">{myEmp.annualLeaveBalance} hari</strong>
+          <div className="px-4 py-2 rounded-full bg-[#FFE4C7] border border-[#FDBA74] text-xs text-[#7F1D1D] self-start">
+            Saldo Cuti Anda: <strong className="text-[#DC2626] text-sm tabular-nums">{myEmp.annualLeaveBalance} hari</strong>
           </div>
         )}
       </div>
@@ -162,8 +160,8 @@ export const LeaveOvertimePage: React.FC = () => {
         <div
           className={`p-3.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${
             notice.type === 'ok'
-              ? 'bg-[#34D399]/15 border border-[#34D399]/40 text-[#34D399]'
-              : 'bg-[#FB7185]/15 border border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#15803D]'
+              : 'bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B]'
           }`}
         >
           {notice.type === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
@@ -171,14 +169,14 @@ export const LeaveOvertimePage: React.FC = () => {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-2">
+      {/* Segmented Tabs */}
+      <div className="inline-flex gap-1.5 p-1 rounded-full bg-[#FFE4C7]/70 border border-[#FDBA74]/60">
         <button
           onClick={() => setTab('leave')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer transition-all ${
             tab === 'leave'
-              ? 'bg-[#7C72FF] text-white'
-              : 'bg-[#15132B] border border-[#2C2857] text-[#9E9BC7]'
+              ? 'bg-[#DC2626] text-white shadow-sm'
+              : 'text-[#7F1D1D] hover:bg-[#FFE4C7]'
           }`}
         >
           <CalendarOff className="w-3.5 h-3.5" />
@@ -186,10 +184,10 @@ export const LeaveOvertimePage: React.FC = () => {
         </button>
         <button
           onClick={() => setTab('overtime')}
-          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer transition-all ${
             tab === 'overtime'
-              ? 'bg-[#7C72FF] text-white'
-              : 'bg-[#15132B] border border-[#2C2857] text-[#9E9BC7]'
+              ? 'bg-[#DC2626] text-white shadow-sm'
+              : 'text-[#7F1D1D] hover:bg-[#FFE4C7]'
           }`}
         >
           <Clock className="w-3.5 h-3.5" />
@@ -199,21 +197,20 @@ export const LeaveOvertimePage: React.FC = () => {
 
       {tab === 'leave' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Submit Leave Form */}
           <form
             onSubmit={handleLeaveSubmit}
-            className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3 self-start"
+            className="p-5 rounded-[28px] m3-card space-y-3 self-start"
           >
-            <h3 className="font-extrabold text-sm text-white flex items-center gap-1.5">
-              <Plus className="w-4 h-4 text-[#7C72FF]" />
+            <h3 className="font-extrabold text-sm text-[#7F1D1D] flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-[#DC2626]" />
               Ajukan Cuti / Izin
             </h3>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Jenis Cuti</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Jenis Cuti</label>
               <select
                 value={leaveType}
                 onChange={(e) => setLeaveType(e.target.value as LeaveType)}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               >
                 <option value="annual">Cuti Tahunan (Potong Saldo)</option>
                 <option value="sick">Cuti Sakit (Surat Dokter)</option>
@@ -224,80 +221,79 @@ export const LeaveOvertimePage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Mulai Tanggal</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Mulai Tanggal</label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Durasi (Hari)</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Durasi (Hari)</label>
                 <input
                   type="number"
                   min={1}
                   max={leaveType === 'maternity' ? 180 : 30}
                   value={days}
                   onChange={(e) => setDays(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white tabular-nums"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210] tabular-nums"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Alasan</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Alasan</label>
               <textarea
                 required
                 rows={2}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Contoh: Acara keluarga di luar kota..."
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
             >
               Kirim Pengajuan Cuti
             </button>
           </form>
 
-          {/* Leave Requests List */}
           <div className="lg:col-span-2 space-y-3">
             {visibleLeaves.map((req) => {
               const isOwnRequest = req.employeeId === session.employeeId;
               return (
                 <div
                   key={req.id}
-                  className="p-4 rounded-2xl bg-[#15132B] border border-[#272350] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-3xl m3-card flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-extrabold text-sm text-white">{req.employeeName}</span>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF]">
+                      <span className="font-extrabold text-sm text-[#7F1D1D]">{req.employeeName}</span>
+                      <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D]">
                         {LEAVE_LABEL[req.leaveType] ?? req.leaveType} • {req.days} hari
                       </span>
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                           req.status === 'approved'
-                            ? 'bg-[#34D399]/15 text-[#34D399]'
+                            ? 'bg-[#DCFCE7] text-[#15803D]'
                             : req.status === 'rejected'
-                            ? 'bg-[#FB7185]/15 text-[#FB7185]'
-                            : 'bg-[#F59E0B]/15 text-[#FBBF24]'
+                            ? 'bg-[#FEE2E2] text-[#991B1B]'
+                            : 'bg-[#FFEDD5] text-[#C2410C]'
                         }`}
                       >
                         {STATUS_LABEL[req.status]}
                       </span>
                     </div>
-                    <div className="text-xs text-[#9E9BC7]">
+                    <div className="text-xs text-[#7C4A3A]">
                       {req.startDate} s.d. {req.endDate} — {req.reason}
                     </div>
                   </div>
 
                   {canApprove && req.status === 'pending' && (
                     isOwnRequest ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#FBBF24] px-2.5 py-1 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9A3412] px-3 py-1.5 rounded-full bg-[#FFE4C7] border border-[#FDBA74] shrink-0">
                         <ShieldAlert className="w-3.5 h-3.5" />
                         Menunggu atasan lain (SoD)
                       </span>
@@ -305,14 +301,14 @@ export const LeaveOvertimePage: React.FC = () => {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => void handleReviewLeave(req.id, 'approved')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#15803D] text-white text-xs font-extrabold cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Setujui
                         </button>
                         <button
                           onClick={() => void handleReviewLeave(req.id, 'rejected')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FB7185]/15 text-[#FB7185] border border-[#FB7185]/30 text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-xs font-bold cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           Tolak
@@ -331,11 +327,11 @@ export const LeaveOvertimePage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <form
             onSubmit={handleOvertimeSubmit}
-            className="p-5 rounded-2xl bg-[#15132B] border border-[#272350] space-y-3 self-start"
+            className="p-5 rounded-[28px] m3-card space-y-3 self-start"
           >
-            <h3 className="font-extrabold text-sm text-white">Ajukan Lembur (PP No. 35/2021)</h3>
+            <h3 className="font-extrabold text-sm text-[#7F1D1D]">Ajukan Lembur (PP No. 35/2021)</h3>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Jenis Hari Lembur</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Jenis Hari Lembur</label>
               <select
                 value={otDayType}
                 onChange={(e) => {
@@ -343,7 +339,7 @@ export const LeaveOvertimePage: React.FC = () => {
                   setOtDayType(next);
                   if (next === 'workday' && Number(otHours) > 4) setOtHours('4');
                 }}
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               >
                 <option value="workday">Hari Kerja (1,5x jam 1; 2x jam 2–4 • Maks 4 jam/hari)</option>
                 <option value="holiday">Hari Libur / Istirahat (2x/3x/4x • Maks 12 jam)</option>
@@ -351,16 +347,16 @@ export const LeaveOvertimePage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Tanggal</label>
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Tanggal</label>
                 <input
                   type="date"
                   value={otDate}
                   onChange={(e) => setOtDate(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">
+                <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">
                   Durasi (Maks {otDayType === 'workday' ? '4' : '12'} Jam)
                 </label>
                 <input
@@ -369,23 +365,23 @@ export const LeaveOvertimePage: React.FC = () => {
                   max={otDayType === 'workday' ? 4 : 12}
                   value={otHours}
                   onChange={(e) => setOtHours(e.target.value)}
-                  className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white tabular-nums"
+                  className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210] tabular-nums"
                 />
               </div>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-[#9E9BC7] block mb-1">Keterangan Pekerjaan</label>
+              <label className="text-[11px] font-bold text-[#7C4A3A] block mb-1">Keterangan Pekerjaan</label>
               <input
                 required
                 value={otReason}
                 onChange={(e) => setOtReason(e.target.value)}
                 placeholder="Mis. Persiapan event akhir pekan..."
-                className="w-full rounded-xl bg-[#0D0C1D] border border-[#2C2857] px-3 py-2 text-xs text-white"
+                className="w-full rounded-full bg-[#FFF7ED] border border-[#FDBA74] px-3.5 py-2 text-xs text-[#2B1210]"
               />
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#7C72FF] text-white text-xs font-extrabold hover:bg-[#6A5FF5] cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[#DC2626] text-white text-xs font-extrabold hover:bg-[#B91C1C] cursor-pointer shadow-sm"
             >
               Ajukan Lembur
             </button>
@@ -397,34 +393,34 @@ export const LeaveOvertimePage: React.FC = () => {
               return (
                 <div
                   key={ot.id}
-                  className="p-4 rounded-2xl bg-[#15132B] border border-[#272350] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-3xl m3-card flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-extrabold text-sm text-white">{ot.employeeName}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#7C72FF]/20 text-[#B4AEFF]">
+                      <span className="font-extrabold text-sm text-[#7F1D1D]">{ot.employeeName}</span>
+                      <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D]">
                         {ot.hours} jam ({ot.dayType === 'holiday' ? 'Hari Libur' : 'Hari Kerja'}) • Est. {formatIDR(ot.estimatedPay)}
                       </span>
                       <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                           ot.status === 'approved'
-                            ? 'bg-[#34D399]/15 text-[#34D399]'
+                            ? 'bg-[#DCFCE7] text-[#15803D]'
                             : ot.status === 'rejected'
-                            ? 'bg-[#FB7185]/15 text-[#FB7185]'
-                            : 'bg-[#F59E0B]/15 text-[#FBBF24]'
+                            ? 'bg-[#FEE2E2] text-[#991B1B]'
+                            : 'bg-[#FFEDD5] text-[#C2410C]'
                         }`}
                       >
                         {STATUS_LABEL[ot.status]}
                       </span>
                     </div>
-                    <div className="text-xs text-[#9E9BC7]">
+                    <div className="text-xs text-[#7C4A3A]">
                       {ot.date} — {ot.reason}
                     </div>
                   </div>
 
                   {canApprove && ot.status === 'pending' && (
                     isOwnRequest ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#FBBF24] px-2.5 py-1 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9A3412] px-3 py-1.5 rounded-full bg-[#FFE4C7] border border-[#FDBA74] shrink-0">
                         <ShieldAlert className="w-3.5 h-3.5" />
                         Menunggu atasan lain (SoD)
                       </span>
@@ -432,14 +428,14 @@ export const LeaveOvertimePage: React.FC = () => {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           onClick={() => void handleReviewOvertime(ot.id, 'approved')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#34D399] text-[#0D0C1D] text-xs font-extrabold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#15803D] text-white text-xs font-extrabold cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Setujui
                         </button>
                         <button
                           onClick={() => void handleReviewOvertime(ot.id, 'rejected')}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FB7185]/15 text-[#FB7185] text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#FEE2E2] text-[#991B1B] text-xs font-bold cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                           Tolak
