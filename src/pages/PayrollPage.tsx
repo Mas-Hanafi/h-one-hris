@@ -278,34 +278,34 @@ export const PayrollPage: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-[#F4D7BC] text-[#7C4A3A]">
-                <th className="py-2 pr-3">Karyawan</th>
-                <th className="py-2 px-3">PTKP / Skema Pajak</th>
-                <th className="py-2 px-3 text-right">Gaji + Tunj.</th>
-                <th className="py-2 px-3 text-right">Lembur / Bonus / THR</th>
-                <th className="py-2 px-3 text-right">BPJS Kary.</th>
-                <th className="py-2 px-3 text-right">PPh 21</th>
-                <th className="py-2 px-3 text-right">Take Home Pay</th>
-                <th className="py-2 pl-3 text-right">Slip</th>
+                <th className="py-2 pr-2">Karyawan</th>
+                <th className="py-2 px-2">PTKP / Pajak</th>
+                <th className="py-2 px-2 text-right">Gaji + Tunj.</th>
+                <th className="py-2 px-2 text-right">Lembur/Bonus</th>
+                <th className="py-2 px-2 text-right">BPJS Kary.</th>
+                <th className="py-2 px-2 text-right">PPh 21</th>
+                <th className="py-2 px-2 text-right">Take Home Pay</th>
+                <th className="py-2 pl-2 text-right">Slip</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F7E3D0]">
               {runItems.map((it) => (
                 <tr key={it.id} className="hover:bg-[#FFE4C7]/40">
-                  <td className="py-3 pr-3">
+                  <td className="py-3 pr-2">
                     <div className="font-extrabold text-[#2B1210] whitespace-nowrap">{it.employeeName}</div>
                     <div className="text-[10px] text-[#7C4A3A] whitespace-nowrap">{it.position} • {it.bankName}</div>
                   </td>
-                  <td className="py-3 px-3 whitespace-nowrap">
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] font-mono text-[10px] font-extrabold whitespace-nowrap">
+                  <td className="py-3 px-2 whitespace-nowrap">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-[#FFE4C7] text-[#7F1D1D] font-mono text-[10px] font-extrabold whitespace-nowrap">
                       {it.taxMethod === 'PASAL_17_DEC'
                         ? `${it.ptkp} • Psl.17 (${it.terRatePct}%)`
                         : `${it.ptkp} • Kat.${it.terCategory} (${it.terRatePct}%)`}
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#2B1210] font-semibold">
+                  <td className="py-3 px-2 text-right tabular-nums whitespace-nowrap text-[#2B1210] font-semibold">
                     {formatIDR(it.baseSalary + it.fixedAllowance)}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#15803D] font-bold">
+                  <td className="py-3 px-2 text-right tabular-nums whitespace-nowrap text-[#15803D] font-bold">
                     {formatIDR(it.overtimePay + it.kpiBonus + (it.thrAmount ?? 0))}
                     {(it.thrAmount ?? 0) > 0 && (
                       <div className="text-[10px] text-[#F97316]">incl. THR {formatIDR(it.thrAmount ?? 0)}</div>
@@ -314,16 +314,16 @@ export const PayrollPage: React.FC = () => {
                       <div className="text-[10px] text-[#DC2626]">-{formatIDR(it.unpaidLeaveDeduction)} unpaid</div>
                     )}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#7C4A3A]">
+                  <td className="py-3 px-2 text-right tabular-nums whitespace-nowrap text-[#7C4A3A]">
                     -{formatIDR(it.bpjsKesEmployee + it.bpjsJhtEmployee + it.bpjsJpEmployee)}
                   </td>
-                  <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap text-[#C2410C] font-bold">
+                  <td className="py-3 px-2 text-right tabular-nums whitespace-nowrap text-[#C2410C] font-bold">
                     -{formatIDR(it.pph21Ter)}
                   </td>
-                  <td className="py-3 px-3 text-right font-extrabold tabular-nums whitespace-nowrap text-[#7F1D1D]">
+                  <td className="py-3 px-2 text-right font-extrabold tabular-nums whitespace-nowrap text-[#7F1D1D]">
                     {formatIDR(it.takeHomePay)}
                   </td>
-                  <td className="py-3 pl-3 text-right whitespace-nowrap">
+                  <td className="py-3 pl-2 text-right whitespace-nowrap">
                     <button
                       onClick={() =>
                         activeRun &&

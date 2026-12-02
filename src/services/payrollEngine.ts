@@ -706,7 +706,7 @@ export function printPayslipPdf(item: PayrollItem, periodLabel: string, companyN
     <div class="thp">
       <div>
         <div style="font-size:11px;opacity:.75;">TAKE HOME PAY (GAJI BERSIH)</div>
-        <div style="font-size:12px;color:#34D399;">Ditransfer ke ${escapeHtml(item.bankName)} ${escapeHtml(item.bankAccount)}</div>
+        <div style="font-size:12px;color:#FDBA74;">Ditransfer ke ${escapeHtml(item.bankName)} ${escapeHtml(item.bankAccount)}</div>
       </div>
       <div style="font-size:22px;font-weight:800;">${escapeHtml(formatIDR(item.takeHomePay))}</div>
     </div>

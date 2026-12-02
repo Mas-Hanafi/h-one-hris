@@ -52,6 +52,18 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom', 'react-router-dom', 'zustand'],
+            'vendor-db': ['dexie', 'dexie-react-hooks'],
+            'vendor-neon': ['@neon/realtime', '@neon/realtime-react'],
+            'vendor-icons': ['lucide-react'],
+          },
+        },
+      },
+    },
     server: {
       port: 5174,
       host: true,
