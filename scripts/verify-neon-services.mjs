@@ -92,7 +92,7 @@ async function main() {
       id: testAttId,
       branchId: 'br-kmg',
       employeeId: 'emp-staff',
-      employeeName: 'Raka Pratama (E2E)',
+      employeeName: 'Bima Nugroho (E2E)',
       date: new Date().toISOString().slice(0, 10),
       distanceMeters: 16,
       withinGeofence: true,

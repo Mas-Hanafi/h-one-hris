@@ -77,9 +77,9 @@ export async function hireCandidateToOnboarding(params: {
     .replace(/[^a-z0-9]+/g, '.')
     .replace(/^\.+|\.+$/g, '') || 'karyawan';
   const existingEmails = new Set(existingEmployees.map((e) => e.email.toLowerCase()));
-  let workEmail = `${rawSlug}@honegroup.id`;
+  let workEmail = `${rawSlug}@hone-demo.id`;
   if (existingEmails.has(workEmail)) {
-    workEmail = `${rawSlug}.${maxNum + 1}@honegroup.id`;
+    workEmail = `${rawSlug}.${maxNum + 1}@hone-demo.id`;
   }
 
   const branch = await db.branches.get(latestCand.targetBranchId);

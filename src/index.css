@@ -25,7 +25,7 @@
   }
 }
 
-/* Subtle dot-grid background matching the HRIS infographic */
+/* Subtle dot-grid background */
 .hris-grid-bg {
   background-image: radial-gradient(rgba(124, 114, 255, 0.14) 1px, transparent 1px);
   background-size: 24px 24px;

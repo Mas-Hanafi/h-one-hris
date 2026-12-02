@@ -37,7 +37,7 @@ export class HOneHrisDatabase extends Dexie {
   auditLogs!: Table<AuditLog, string>;
 
   constructor() {
-    super('HOneHrisDB_v1');
+    super('HOneHrisDB_v2');
     this.version(2).stores({
       companies: 'id',
       branches: 'id, companyId, code',

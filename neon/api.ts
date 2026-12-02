@@ -90,9 +90,9 @@ const AUTH_ACCOUNTS: AuthAccount[] = [
     employeeId: 'emp-hr',
     companyId: 'comp-h-one-01',
     branchId: 'br-ho',
-    email: 'rina.wijaya@honegroup.id',
+    email: 'larasati.wibowo@hone-demo.id',
     role: 'hr_admin',
-    fullName: 'Rina Wijaya',
+    fullName: 'Larasati Wibowo',
     position: 'Head of HR & People',
     pinHash: hashPin(process.env.DEMO_PIN_HR || '1111', DEMO_SALT),
   },
@@ -100,9 +100,9 @@ const AUTH_ACCOUNTS: AuthAccount[] = [
     employeeId: 'emp-mgr',
     companyId: 'comp-h-one-01',
     branchId: 'br-kmg',
-    email: 'dina.kartika@honegroup.id',
+    email: 'hendra.kusuma@hone-demo.id',
     role: 'manager',
-    fullName: 'Dina Kartika',
+    fullName: 'Hendra Kusuma',
     position: 'Store Manager Kemang',
     pinHash: hashPin(process.env.DEMO_PIN_MANAGER || '2222', DEMO_SALT),
   },
@@ -110,9 +110,9 @@ const AUTH_ACCOUNTS: AuthAccount[] = [
     employeeId: 'emp-staff',
     companyId: 'comp-h-one-01',
     branchId: 'br-kmg',
-    email: 'raka.pratama@honegroup.id',
+    email: 'bima.nugroho@hone-demo.id',
     role: 'employee',
-    fullName: 'Raka Pratama',
+    fullName: 'Bima Nugroho',
     position: 'Senior Barista (ESS)',
     pinHash: hashPin(process.env.DEMO_PIN_EMPLOYEE || '3333', DEMO_SALT),
   },
@@ -801,7 +801,7 @@ app.post('/api/ai/hr-advisor', requireAuth, requireRoles('hr_admin', 'manager'),
     });
   }
 
-  const prompt = `Kamu adalah HR Director & People Analytics Advisor untuk H One Coffee & Eatery Group.
+  const prompt = `Kamu adalah HR Director & People Analytics Advisor untuk PT H One Nusantara.
 Snapshot HRIS Core saat ini:
 - Karyawan aktif: ${summary.activeEmployees}, sedang onboarding: ${summary.onboardingCount}
 - Keterlambatan hari ini: ${summary.lateTodayCount}, cuti menunggu approval: ${summary.pendingLeaves}

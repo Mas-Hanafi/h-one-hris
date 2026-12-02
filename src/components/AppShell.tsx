@@ -248,7 +248,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {visibleNav.find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to)))?.label ?? 'H One HRIS'}
               </h1>
               <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#1C1938] border border-[#2C2857] text-[#9E9BC7]">
-                {company?.name ?? 'PT H One Coffee & Eatery Group'}
+                {company?.name ?? 'PT H One Nusantara'}
               </span>
             </div>
           </div>

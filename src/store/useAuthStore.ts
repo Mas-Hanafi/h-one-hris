@@ -15,34 +15,34 @@ export const DEMO_ACCOUNTS: Record<HrisRole, Omit<ActiveSession, 'authMode'> & {
   hr_admin: {
     employeeId: 'emp-hr',
     role: 'hr_admin',
-    fullName: 'Rina Wijaya',
+    fullName: 'Larasati Wibowo',
     position: 'Head of HR & People',
     branchId: 'br-ho',
-    email: 'rina.wijaya@honegroup.id',
+    email: 'larasati.wibowo@hone-demo.id',
     demoPin: '1111',
   },
   manager: {
     employeeId: 'emp-mgr',
     role: 'manager',
-    fullName: 'Dina Kartika',
+    fullName: 'Hendra Kusuma',
     position: 'Store Manager Kemang',
     branchId: 'br-kmg',
-    email: 'dina.kartika@honegroup.id',
+    email: 'hendra.kusuma@hone-demo.id',
     demoPin: '2222',
   },
   employee: {
     employeeId: 'emp-staff',
     role: 'employee',
-    fullName: 'Raka Pratama',
+    fullName: 'Bima Nugroho',
     position: 'Senior Barista (ESS)',
     branchId: 'br-kmg',
-    email: 'raka.pratama@honegroup.id',
+    email: 'bima.nugroho@hone-demo.id',
     demoPin: '3333',
   },
 };
 
-const STORAGE_SESSION_KEY = 'h_one_hris_session_v2';
-const STORAGE_TOKEN_KEY = 'h_one_hris_token_v2';
+const STORAGE_SESSION_KEY = 'h_one_hris_session_v3';
+const STORAGE_TOKEN_KEY = 'h_one_hris_token_v3';
 
 function loadStoredSession(): ActiveSession | null {
   try {
