@@ -1,11 +1,16 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { seedHrisDatabaseIfEmpty } from './db/seed';
+import { isNeonHrisRealtimeConfigured } from './lib/neonClient';
 import { useAuthStore } from './store/useAuthStore';
 import { LoginGate } from './components/LoginGate';
 import { AppShell } from './components/AppShell';
+import {
+  RealtimeAttendanceContext,
+  type RealtimeAttendanceStatus,
+} from './context/realtimeAttendanceContext';
 
-const RealtimeAttendanceProvider = lazy(() => import('./components/RealtimeAttendanceProvider'));
+const RealtimeAttendanceBridge = lazy(() => import('./components/RealtimeAttendanceProvider'));
 const HrisCorePage = lazy(() => import('./pages/HrisCorePage').then((m) => ({ default: m.HrisCorePage })));
 const RecruitmentPage = lazy(() => import('./pages/RecruitmentPage').then((m) => ({ default: m.RecruitmentPage })));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
@@ -27,12 +32,25 @@ const RouteFallback: React.FC = () => (
 export const App: React.FC = () => {
   const [ready, setReady] = useState(false);
   const session = useAuthStore((s) => s.session);
+  const [rtStatus, setRtStatus] = useState<RealtimeAttendanceStatus>({
+    mode: isNeonHrisRealtimeConfigured ? 'connecting' : 'disabled',
+    count: null,
+  });
 
   useEffect(() => {
     seedHrisDatabaseIfEmpty()
       .catch((err) => console.error('Failed to seed H One HRIS DB:', err))
       .finally(() => setReady(true));
   }, []);
+
+  // Idle-prefetch dashboard chunk on LoginGate so post-login render is instantaneous
+  useEffect(() => {
+    if (!ready || session) return;
+    const timer = setTimeout(() => {
+      void import('./pages/HrisCorePage');
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [ready, session]);
 
   if (!ready) {
     return (
@@ -53,44 +71,39 @@ export const App: React.FC = () => {
   }
 
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen m3-surface-bg flex items-center justify-center text-xs font-bold text-[#7C4A3A]">
-          Memuat ruang kerja HRIS...
-        </div>
-      }
-    >
-      <RealtimeAttendanceProvider>
-        <BrowserRouter>
-          <AppShell>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<HrisCorePage />} />
-                <Route
-                  path="/recruitment"
-                  element={session.role === 'employee' ? <Navigate to="/" replace /> : <RecruitmentPage />}
-                />
-                <Route path="/onboarding" element={<OnboardingPage />} />
-                <Route path="/attendance" element={<AttendancePage />} />
-                <Route path="/leave" element={<LeaveOvertimePage />} />
-                <Route path="/kpi" element={<KpiPage />} />
-                <Route path="/mutations" element={<MutationsPage />} />
-                <Route
-                  path="/payroll"
-                  element={session.role === 'manager' ? <Navigate to="/" replace /> : <PayrollPage />}
-                />
-                <Route path="/offboarding" element={<OffboardingPage />} />
-                <Route
-                  path="/settings"
-                  element={session.role !== 'hr_admin' ? <Navigate to="/" replace /> : <SettingsAuditPage />}
-                />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </AppShell>
-        </BrowserRouter>
-      </RealtimeAttendanceProvider>
-    </Suspense>
+    <RealtimeAttendanceContext.Provider value={rtStatus}>
+      <Suspense fallback={null}>
+        <RealtimeAttendanceBridge onStatus={setRtStatus} />
+      </Suspense>
+      <BrowserRouter>
+        <AppShell>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<HrisCorePage />} />
+              <Route
+                path="/recruitment"
+                element={session.role === 'employee' ? <Navigate to="/" replace /> : <RecruitmentPage />}
+              />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/attendance" element={<AttendancePage />} />
+              <Route path="/leave" element={<LeaveOvertimePage />} />
+              <Route path="/kpi" element={<KpiPage />} />
+              <Route path="/mutations" element={<MutationsPage />} />
+              <Route
+                path="/payroll"
+                element={session.role === 'manager' ? <Navigate to="/" replace /> : <PayrollPage />}
+              />
+              <Route path="/offboarding" element={<OffboardingPage />} />
+              <Route
+                path="/settings"
+                element={session.role !== 'hr_admin' ? <Navigate to="/" replace /> : <SettingsAuditPage />}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </AppShell>
+      </BrowserRouter>
+    </RealtimeAttendanceContext.Provider>
   );
 };
 
