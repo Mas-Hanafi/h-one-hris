@@ -38,14 +38,37 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const logout = useAuthStore((s) => s.logout);
   const activeBranchFilter = useAuthStore((s) => s.activeBranchFilter);
   const setActiveBranchFilter = useAuthStore((s) => s.setActiveBranchFilter);
+  const cloudSyncing = useAuthStore((s) => s.cloudSyncing);
 
-  const company = useLiveQuery(async () => (await db.companies.toArray())[0], []);
-  const branches = useLiveQuery(() => db.branches.toArray(), []) ?? [];
-  const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
-  const leaveRequests = useLiveQuery(() => db.leaveRequests.toArray(), []) ?? [];
-  const overtimeRequests = useLiveQuery(() => db.overtimeRequests.toArray(), []) ?? [];
-  const mutationRequests = useLiveQuery(() => db.mutationRequests.toArray(), []) ?? [];
-  const onboardingChecklists = useLiveQuery(() => db.onboardingChecklists.toArray(), []) ?? [];
+  const shellData = useLiveQuery(async () => {
+    const [companies, branches, employees, leaveRequests, overtimeRequests, mutationRequests, onboardingChecklists] =
+      await Promise.all([
+        db.companies.toArray(),
+        db.branches.toArray(),
+        db.employees.toArray(),
+        db.leaveRequests.where('status').equals('pending').toArray(),
+        db.overtimeRequests.where('status').equals('pending').toArray(),
+        db.mutationRequests.where('status').equals('pending').toArray(),
+        db.onboardingChecklists.toArray(),
+      ]);
+    return {
+      company: companies[0],
+      branches,
+      employees,
+      leaveRequests,
+      overtimeRequests,
+      mutationRequests,
+      onboardingChecklists,
+    };
+  }, []);
+
+  const company = shellData?.company;
+  const branches = shellData?.branches ?? [];
+  const employees = shellData?.employees ?? [];
+  const leaveRequests = shellData?.leaveRequests ?? [];
+  const overtimeRequests = shellData?.overtimeRequests ?? [];
+  const mutationRequests = shellData?.mutationRequests ?? [];
+  const onboardingChecklists = shellData?.onboardingChecklists ?? [];
 
   const empBranchMap = useMemo(() => new Map(employees.map((e) => [e.id, e.branchId])), [employees]);
 
@@ -266,6 +289,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {cloudSyncing && (
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FFE4C7] text-[#7F1D1D]">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F97316] animate-pulse" />
+                Sinkron Cloud...
+              </span>
+            )}
             <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${ROLE_BADGE[session.role].style}`}>
               {ROLE_BADGE[session.role].label}
             </span>

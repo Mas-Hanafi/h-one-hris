@@ -523,8 +523,11 @@ function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function exportBankTransferCsv(periodLabel: string, items: PayrollItem[]): void {

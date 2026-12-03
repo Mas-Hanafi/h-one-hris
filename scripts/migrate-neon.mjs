@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS hris_attendance_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_hris_att_date ON hris_attendance_logs (date DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_att_company_created ON hris_attendance_logs (company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_att_company_branch_created ON hris_attendance_logs (company_id, branch_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_att_company_emp_created ON hris_attendance_logs (company_id, employee_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS hris_leave_requests (
   id TEXT PRIMARY KEY,
@@ -108,6 +111,11 @@ CREATE TABLE IF NOT EXISTS hris_user_accounts (
 );
 
 CREATE INDEX IF NOT EXISTS idx_hris_users_email ON hris_user_accounts (LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_hris_leaves_company_created ON hris_leave_requests (company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_leaves_company_emp_created ON hris_leave_requests (company_id, employee_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_payroll_company_period ON hris_payroll_runs (company_id, period DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_audit_company_created ON hris_audit_logs (company_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hris_docs_company_emp ON hris_documents (company_id, employee_id, created_at DESC);
 
 -- Multi-tenant cross-device workspace sync snapshot (JSONB)
 CREATE TABLE IF NOT EXISTS hris_workspace_snapshots (

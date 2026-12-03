@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Users, Smartphone, ArrowRight, Sparkles, Lock, AlertTriangle, Mail } from 'lucide-react';
+import { prewarmNeonApi } from '../lib/neonClient';
 import { DEMO_ACCOUNTS, useAuthStore } from '../store/useAuthStore';
 import type { HrisRole } from '../types/hris';
 
@@ -56,6 +57,10 @@ export const LoginGate: React.FC = () => {
   const [customPin, setCustomPin] = useState('5555');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    prewarmNeonApi();
+  }, []);
 
   const selectedAccount = DEMO_ACCOUNTS[selectedRole];
 

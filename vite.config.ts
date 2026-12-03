@@ -58,7 +58,6 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom', 'zustand'],
             'vendor-db': ['dexie', 'dexie-react-hooks'],
-            'vendor-neon': ['@neon/realtime', '@neon/realtime-react'],
             'vendor-icons': ['lucide-react'],
           },
         },

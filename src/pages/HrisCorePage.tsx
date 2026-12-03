@@ -43,19 +43,66 @@ export const HrisCorePage: React.FC = () => {
   const [aiAdvisor, setAiAdvisor] = useState<HrisAiAdvisorResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
-  const branches = useLiveQuery(() => db.branches.toArray(), []) ?? [];
-  const employees = useLiveQuery(() => db.employees.toArray(), []) ?? [];
-  const candidates = useLiveQuery(() => db.candidates.toArray(), []) ?? [];
-  const onboardingList = useLiveQuery(() => db.onboardingChecklists.toArray(), []) ?? [];
-  const attendanceToday = useLiveQuery(() => db.attendanceLogs.where('date').equals(todayYmd()).toArray(), []) ?? [];
-  const leaveRequests = useLiveQuery(() => db.leaveRequests.toArray(), []) ?? [];
-  const overtimeRequests = useLiveQuery(() => db.overtimeRequests.toArray(), []) ?? [];
-  const kpiReviews = useLiveQuery(() => db.kpiReviews.toArray(), []) ?? [];
-  const mutationRequests = useLiveQuery(() => db.mutationRequests.toArray(), []) ?? [];
-  const payrollRuns = useLiveQuery(() => db.payrollRuns.orderBy('period').reverse().toArray(), []) ?? [];
-  const payrollItems = useLiveQuery(() => db.payrollItems.toArray(), []) ?? [];
-  const offboardingCases = useLiveQuery(() => db.offboardingCases.toArray(), []) ?? [];
-  const histories = useLiveQuery(() => db.employmentHistories.orderBy('effectiveDate').reverse().toArray(), []) ?? [];
+  const coreData = useLiveQuery(async () => {
+    const [
+      branches,
+      employees,
+      candidates,
+      onboardingList,
+      attendanceToday,
+      leaveRequests,
+      overtimeRequests,
+      kpiReviews,
+      mutationRequests,
+      payrollRuns,
+      payrollItems,
+      offboardingCases,
+      histories,
+    ] = await Promise.all([
+      db.branches.toArray(),
+      db.employees.toArray(),
+      db.candidates.toArray(),
+      db.onboardingChecklists.toArray(),
+      db.attendanceLogs.where('date').equals(todayYmd()).toArray(),
+      db.leaveRequests.toArray(),
+      db.overtimeRequests.toArray(),
+      db.kpiReviews.toArray(),
+      db.mutationRequests.toArray(),
+      db.payrollRuns.orderBy('period').reverse().toArray(),
+      db.payrollItems.toArray(),
+      db.offboardingCases.toArray(),
+      db.employmentHistories.orderBy('effectiveDate').reverse().toArray(),
+    ]);
+    return {
+      branches,
+      employees,
+      candidates,
+      onboardingList,
+      attendanceToday,
+      leaveRequests,
+      overtimeRequests,
+      kpiReviews,
+      mutationRequests,
+      payrollRuns,
+      payrollItems,
+      offboardingCases,
+      histories,
+    };
+  }, []);
+
+  const branches = coreData?.branches ?? [];
+  const employees = coreData?.employees ?? [];
+  const candidates = coreData?.candidates ?? [];
+  const onboardingList = coreData?.onboardingList ?? [];
+  const attendanceToday = coreData?.attendanceToday ?? [];
+  const leaveRequests = coreData?.leaveRequests ?? [];
+  const overtimeRequests = coreData?.overtimeRequests ?? [];
+  const kpiReviews = coreData?.kpiReviews ?? [];
+  const mutationRequests = coreData?.mutationRequests ?? [];
+  const payrollRuns = coreData?.payrollRuns ?? [];
+  const payrollItems = coreData?.payrollItems ?? [];
+  const offboardingCases = coreData?.offboardingCases ?? [];
+  const histories = coreData?.histories ?? [];
 
   const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b])), [branches]);
   const empBranchMap = useMemo(() => new Map(employees.map((e) => [e.id, e.branchId])), [employees]);

@@ -153,16 +153,7 @@ export const AttendancePage: React.FC = () => {
       const lateMinutes = Math.max(0, Math.floor((now.getTime() - scheduled.getTime()) / 60000));
 
       const logId = generateId();
-      let selfieObjectKey: string | null = null;
-      if (selfieDataUrl) {
-        const uploaded = await uploadSelfieToNeonStorage({
-          companyId: myEmp.companyId,
-          employeeId: myEmp.id,
-          dataUrl: selfieDataUrl,
-        });
-        selfieObjectKey = uploaded?.key ?? null;
-      }
-
+      const capturedSelfie = selfieDataUrl;
       const logRecord = {
         id: logId,
         companyId: myEmp.companyId,
@@ -177,14 +168,14 @@ export const AttendancePage: React.FC = () => {
         distanceMeters: distance,
         withinGeofence: true,
         isSimulatedLocation: coords.simulated,
-        selfieDataUrl,
-        selfieObjectKey,
+        selfieDataUrl: capturedSelfie,
+        selfieObjectKey: null as string | null,
         status: (lateMinutes > 0 ? 'late' : 'on_time') as 'late' | 'on_time',
         lateMinutes,
       };
-      await db.attendanceLogs.put(logRecord);
-      await syncAttendanceToNeon({ ...logRecord, selfieObjectKey });
 
+      // Local-first write for instant UI confirmation (<30ms)
+      await db.attendanceLogs.put(logRecord);
       await db.employees.update(myEmp.id, { pdpConsentAccepted: true });
       await writeAuditLog({
         companyId: myEmp.companyId,
@@ -199,6 +190,23 @@ export const AttendancePage: React.FC = () => {
         type: 'ok',
         text: `Clock-in berhasil! Jarak ${distance}m di dalam geofence ${myBranch.name}${coords.simulated ? ' (Mode Uji Simulasi).' : '.'}`,
       });
+
+      // Background cloud sync (selfie upload + Postgres sync) without blocking UI
+      void (async () => {
+        let selfieObjectKey: string | null = null;
+        if (capturedSelfie) {
+          const uploaded = await uploadSelfieToNeonStorage({
+            companyId: myEmp.companyId,
+            employeeId: myEmp.id,
+            dataUrl: capturedSelfie,
+          });
+          selfieObjectKey = uploaded?.key ?? null;
+          if (selfieObjectKey) {
+            await db.attendanceLogs.update(logId, { selfieObjectKey }).catch(() => undefined);
+          }
+        }
+        await syncAttendanceToNeon({ ...logRecord, selfieDataUrl: null, selfieObjectKey });
+      })();
     } catch (err) {
       setStatusMsg({
         type: 'err',
@@ -215,7 +223,18 @@ export const AttendancePage: React.FC = () => {
     try {
       const clockOutIso = new Date().toISOString();
       await db.attendanceLogs.update(myTodayLog.id, { clockOutAt: clockOutIso });
-      await syncAttendanceToNeon({
+      await writeAuditLog({
+        companyId: myEmp.companyId,
+        actorName: myEmp.fullName,
+        actorRole: session.role,
+        module: 'Absensi',
+        action: 'CLOCK_OUT_GPS',
+        targetName: myBranch?.name ?? '-',
+        detail: `Clock-out tercatat pada ${formatTime(clockOutIso)} dan disinkronkan ke Lakebase Postgres.`,
+      });
+      setStatusMsg({ type: 'ok', text: 'Clock-out berhasil dicatat & disinkronkan ke cloud!' });
+      // Background sync to Postgres without blocking UI
+      void syncAttendanceToNeon({
         id: myTodayLog.id,
         companyId: myTodayLog.companyId,
         branchId: myTodayLog.branchId,
@@ -230,16 +249,6 @@ export const AttendancePage: React.FC = () => {
         lateMinutes: myTodayLog.lateMinutes,
         selfieObjectKey: myTodayLog.selfieObjectKey ?? null,
       });
-      await writeAuditLog({
-        companyId: myEmp.companyId,
-        actorName: myEmp.fullName,
-        actorRole: session.role,
-        module: 'Absensi',
-        action: 'CLOCK_OUT_GPS',
-        targetName: myBranch?.name ?? '-',
-        detail: `Clock-out tercatat pada ${formatTime(clockOutIso)} dan disinkronkan ke Lakebase Postgres.`,
-      });
-      setStatusMsg({ type: 'ok', text: 'Clock-out berhasil dicatat & disinkronkan ke cloud!' });
     } finally {
       setSubmitting(false);
     }

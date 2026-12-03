@@ -11,6 +11,9 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
+
+const scryptAsync = promisify(crypto.scrypt);
 
 // 1. Lakebase Postgres — module-scope pooled node-postgres connection
 const pool = new Pool({
@@ -83,8 +86,9 @@ interface DbUserAccount {
 }
 
 const PIN_SALT = 'h-one-hris-id-2026';
-function hashPin(pin: string): string {
-  return crypto.scryptSync(pin, PIN_SALT, 32).toString('hex');
+async function hashPin(pin: string): Promise<string> {
+  const derived = (await scryptAsync(pin, PIN_SALT, 32)) as Buffer;
+  return derived.toString('hex');
 }
 
 const ROLE_DEFAULT_EMAIL: Record<HrisRole, string> = {
@@ -297,7 +301,7 @@ app.post('/api/auth/login', async (c) => {
     return c.json({ ok: false, error: 'Akun kerja Anda telah dinonaktifkan (Exit / Revoked).' }, 403);
   }
 
-  const providedHash = Buffer.from(hashPin(pin), 'hex');
+  const providedHash = Buffer.from(await hashPin(pin), 'hex');
   const storedHash = Buffer.from(account.pin_hash, 'hex');
   if (providedHash.length !== storedHash.length || !crypto.timingSafeEqual(providedHash, storedHash)) {
     return c.json({ ok: false, error: 'PIN salah. Periksa kembali kredensial akun Anda.' }, 401);
@@ -397,7 +401,7 @@ app.post('/api/auth/provision-employee', requireAuth, requireRoles('hr_admin'), 
       cleanText(body.fullName, 120, 'Karyawan'),
       cleanText(body.position, 120, 'Staf'),
       role,
-      hashPin(pin),
+      await hashPin(pin),
       body.active !== false,
     ]
   );
@@ -444,20 +448,44 @@ app.get('/api/workspace/sync', requireAuth, async (c) => {
   });
 });
 
-app.post('/api/workspace/sync', requireAuth, async (c) => {
+app.post('/api/workspace/sync', requireAuth, requireRoles('hr_admin', 'manager'), async (c) => {
   const session = c.get('session');
   const rawText = await c.req.text();
   if (rawText.length > 2 * 1024 * 1024) {
     return c.json({ ok: false, error: 'Payload sinkronisasi melebihi batas 2 MB.' }, 413);
   }
-  let parsed: { payload?: Record<string, unknown> };
+  let parsed: { payload?: Record<string, unknown>; expectedVersion?: number };
   try {
-    parsed = JSON.parse(rawText) as { payload?: Record<string, unknown> };
+    parsed = JSON.parse(rawText) as { payload?: Record<string, unknown>; expectedVersion?: number };
   } catch {
     return c.json({ ok: false, error: 'Payload JSON tidak valid.' }, 400);
   }
   if (!parsed?.payload || typeof parsed.payload !== 'object') {
     return c.json({ ok: false, error: 'Field payload wajib berupa objek.' }, 400);
+  }
+
+  const expectedVersion =
+    typeof parsed.expectedVersion === 'number' && Number.isInteger(parsed.expectedVersion) && parsed.expectedVersion >= 0
+      ? parsed.expectedVersion
+      : null;
+
+  if (expectedVersion !== null) {
+    const existing = await pool.query<{ version: number }>(
+      `SELECT version FROM hris_workspace_snapshots WHERE company_id = $1 LIMIT 1`,
+      [session.companyId]
+    );
+    const currentVersion = existing.rows[0]?.version ?? 0;
+    if (currentVersion > expectedVersion) {
+      return c.json(
+        {
+          ok: false,
+          conflict: true,
+          currentVersion,
+          error: 'Snapshot cloud lebih baru. Tarik versi terbaru sebelum menyimpan.',
+        },
+        409
+      );
+    }
   }
 
   const { rows } = await pool.query<{ version: number; updated_at: string }>(
@@ -477,6 +505,12 @@ app.post('/api/workspace/sync', requireAuth, async (c) => {
     version: rows[0]?.version ?? 1,
     updatedAt: rows[0]?.updated_at,
   });
+});
+
+app.delete('/api/workspace/sync', requireAuth, requireRoles('hr_admin'), async (c) => {
+  const session = c.get('session');
+  await pool.query(`DELETE FROM hris_workspace_snapshots WHERE company_id = $1`, [session.companyId]);
+  return c.json({ ok: true, reset: true });
 });
 
 // ============================================================================

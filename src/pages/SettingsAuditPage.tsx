@@ -15,6 +15,7 @@ import {
 import { db } from '../db/dexie';
 import { seedHrisDatabaseIfEmpty } from '../db/seed';
 import { useAuthStore } from '../store/useAuthStore';
+import { clearCloudWorkspaceSnapshot } from '../services/cloudSync';
 import { writeAuditLog } from '../services/hrisService';
 import { JKK_RISK_CLASSES } from '../services/payrollEngine';
 import { csvCell, formatDateTime, formatIDR } from '../lib/format';
@@ -130,8 +131,11 @@ export const SettingsAuditPage: React.FC = () => {
     const a = document.createElement('a');
     a.href = url;
     a.download = `UU-PDP-Data-Subjek-${emp.employeeCode}.json`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     await writeAuditLog({
       companyId: company.id,
@@ -186,12 +190,16 @@ export const SettingsAuditPage: React.FC = () => {
     const a = document.createElement('a');
     a.href = url;
     a.download = `H-One-HRIS-Audit-Log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleReset = async () => {
-    if (!window.confirm('Reset seluruh data demo H One HRIS lokal ke kondisi awal?')) return;
+    if (!window.confirm('Reset seluruh data demo H One HRIS (lokal & cloud snapshot) ke kondisi awal?')) return;
+    await clearCloudWorkspaceSnapshot().catch(() => undefined);
     await db.delete();
     await db.open();
     await seedHrisDatabaseIfEmpty();

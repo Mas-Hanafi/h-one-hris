@@ -17,6 +17,10 @@
   ],
   "rewrites": [
     {
+      "source": "/neon-api/:path*",
+      "destination": "https://br-broad-rice-bevfeoi4-hrisapi.compute.c-9.us-east-2.aws.neon.tech/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

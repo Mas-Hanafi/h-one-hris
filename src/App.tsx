@@ -1,21 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { RealtimeProvider } from '@neon/realtime-react';
 import { seedHrisDatabaseIfEmpty } from './db/seed';
-import { hrisRealtimeClient } from './lib/neonClient';
 import { useAuthStore } from './store/useAuthStore';
 import { LoginGate } from './components/LoginGate';
 import { AppShell } from './components/AppShell';
-import { HrisCorePage } from './pages/HrisCorePage';
-import { RecruitmentPage } from './pages/RecruitmentPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { AttendancePage } from './pages/AttendancePage';
-import { LeaveOvertimePage } from './pages/LeaveOvertimePage';
-import { KpiPage } from './pages/KpiPage';
-import { MutationsPage } from './pages/MutationsPage';
-import { PayrollPage } from './pages/PayrollPage';
-import { OffboardingPage } from './pages/OffboardingPage';
-import { SettingsAuditPage } from './pages/SettingsAuditPage';
+
+const RealtimeAttendanceProvider = lazy(() => import('./components/RealtimeAttendanceProvider'));
+const HrisCorePage = lazy(() => import('./pages/HrisCorePage').then((m) => ({ default: m.HrisCorePage })));
+const RecruitmentPage = lazy(() => import('./pages/RecruitmentPage').then((m) => ({ default: m.RecruitmentPage })));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const AttendancePage = lazy(() => import('./pages/AttendancePage').then((m) => ({ default: m.AttendancePage })));
+const LeaveOvertimePage = lazy(() => import('./pages/LeaveOvertimePage').then((m) => ({ default: m.LeaveOvertimePage })));
+const KpiPage = lazy(() => import('./pages/KpiPage').then((m) => ({ default: m.KpiPage })));
+const MutationsPage = lazy(() => import('./pages/MutationsPage').then((m) => ({ default: m.MutationsPage })));
+const PayrollPage = lazy(() => import('./pages/PayrollPage').then((m) => ({ default: m.PayrollPage })));
+const OffboardingPage = lazy(() => import('./pages/OffboardingPage').then((m) => ({ default: m.OffboardingPage })));
+const SettingsAuditPage = lazy(() => import('./pages/SettingsAuditPage').then((m) => ({ default: m.SettingsAuditPage })));
+
+const RouteFallback: React.FC = () => (
+  <div className="p-8 rounded-[28px] m3-card flex items-center justify-center gap-2.5 text-xs font-bold text-[#7C4A3A]">
+    <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626] animate-pulse" />
+    <span>Memuat modul HRIS...</span>
+  </div>
+);
 
 export const App: React.FC = () => {
   const [ready, setReady] = useState(false);
@@ -45,39 +52,46 @@ export const App: React.FC = () => {
     return <LoginGate />;
   }
 
-  const appRoutes = (
-    <BrowserRouter>
-      <AppShell>
-        <Routes>
-          <Route path="/" element={<HrisCorePage />} />
-          <Route
-            path="/recruitment"
-            element={session.role === 'employee' ? <Navigate to="/" replace /> : <RecruitmentPage />}
-          />
-          <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/attendance" element={<AttendancePage />} />
-          <Route path="/leave" element={<LeaveOvertimePage />} />
-          <Route path="/kpi" element={<KpiPage />} />
-          <Route path="/mutations" element={<MutationsPage />} />
-          <Route
-            path="/payroll"
-            element={session.role === 'manager' ? <Navigate to="/" replace /> : <PayrollPage />}
-          />
-          <Route path="/offboarding" element={<OffboardingPage />} />
-          <Route
-            path="/settings"
-            element={session.role !== 'hr_admin' ? <Navigate to="/" replace /> : <SettingsAuditPage />}
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppShell>
-    </BrowserRouter>
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen m3-surface-bg flex items-center justify-center text-xs font-bold text-[#7C4A3A]">
+          Memuat ruang kerja HRIS...
+        </div>
+      }
+    >
+      <RealtimeAttendanceProvider>
+        <BrowserRouter>
+          <AppShell>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<HrisCorePage />} />
+                <Route
+                  path="/recruitment"
+                  element={session.role === 'employee' ? <Navigate to="/" replace /> : <RecruitmentPage />}
+                />
+                <Route path="/onboarding" element={<OnboardingPage />} />
+                <Route path="/attendance" element={<AttendancePage />} />
+                <Route path="/leave" element={<LeaveOvertimePage />} />
+                <Route path="/kpi" element={<KpiPage />} />
+                <Route path="/mutations" element={<MutationsPage />} />
+                <Route
+                  path="/payroll"
+                  element={session.role === 'manager' ? <Navigate to="/" replace /> : <PayrollPage />}
+                />
+                <Route path="/offboarding" element={<OffboardingPage />} />
+                <Route
+                  path="/settings"
+                  element={session.role !== 'hr_admin' ? <Navigate to="/" replace /> : <SettingsAuditPage />}
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </AppShell>
+        </BrowserRouter>
+      </RealtimeAttendanceProvider>
+    </Suspense>
   );
-
-  if (hrisRealtimeClient) {
-    return <RealtimeProvider client={hrisRealtimeClient}>{appRoutes}</RealtimeProvider>;
-  }
-  return appRoutes;
 };
 
 export default App;

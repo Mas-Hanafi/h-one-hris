@@ -4,6 +4,7 @@ import {
   isNeonHrisConfigured,
   pullWorkspaceSnapshotFromNeon,
   pushWorkspaceSnapshotToNeon,
+  resetWorkspaceSnapshotInNeon,
 } from '../lib/neonClient';
 import type {
   AttendanceLog,
@@ -13,6 +14,7 @@ import type {
   Company,
   Employee,
   EmploymentHistory,
+  HrisRole,
   KpiReview,
   LeaveLedgerEntry,
   LeaveRequest,
@@ -25,6 +27,19 @@ import type {
 } from '../types/hris';
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
+let lastKnownCloudVersion: number | null = null;
+let activeSyncRole: HrisRole | null = null;
+
+export function setCloudSyncRole(role: HrisRole | null): void {
+  activeSyncRole = role;
+  if (!role) {
+    lastKnownCloudVersion = null;
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = null;
+    }
+  }
+}
 
 /**
  * Pull multi-user cloud state from Lakebase Postgres into local Dexie cache.
@@ -34,8 +49,14 @@ export async function pullCloudWorkspaceIntoDexie(): Promise<{ synced: boolean; 
   if (!isNeonHrisConfigured || !getNeonAuthToken()) return { synced: false };
 
   const res = await pullWorkspaceSnapshotFromNeon();
-  if (!res?.ok || !res.hasSnapshot || !res.payload) {
+  if (!res?.ok) {
     return { synced: false };
+  }
+  if (typeof res.version === 'number') {
+    lastKnownCloudVersion = res.version;
+  }
+  if (!res.hasSnapshot || !res.payload) {
+    return { synced: false, version: res.version };
   }
 
   const p = res.payload;
@@ -94,8 +115,18 @@ export async function pullCloudWorkspaceIntoDexie(): Promise<{ synced: boolean; 
       }
       const attendanceLogs = arr<AttendanceLog>('attendanceLogs');
       if (attendanceLogs) {
+        // Preserve local-only base64 selfie previews (cloud snapshot strips them for size)
+        const existingLocal = await db.attendanceLogs.toArray();
+        const localSelfies = new Map<string, string>();
+        for (const row of existingLocal) {
+          if (row.selfieDataUrl) localSelfies.set(row.id, row.selfieDataUrl);
+        }
+        const mergedAttendance = attendanceLogs.map((row) => ({
+          ...row,
+          selfieDataUrl: row.selfieDataUrl ?? localSelfies.get(row.id) ?? null,
+        }));
         await db.attendanceLogs.clear();
-        await db.attendanceLogs.bulkPut(attendanceLogs);
+        await db.attendanceLogs.bulkPut(mergedAttendance);
       }
       const leaveLedger = arr<LeaveLedgerEntry>('leaveLedger');
       if (leaveLedger) {
@@ -150,10 +181,11 @@ export async function pullCloudWorkspaceIntoDexie(): Promise<{ synced: boolean; 
 
 /**
  * Push current workspace records to Lakebase Postgres (`hris_workspace_snapshots`) for multi-device sync.
- * Strips base64 selfieDataUrl strings (photos live in Neon Object Storage private bucket).
+ * Restricted to hr_admin & manager roles with optimistic version checking so stale devices cannot clobber newer data.
  */
 export async function pushDexieWorkspaceToCloudNow(): Promise<void> {
   if (!isNeonHrisConfigured || !getNeonAuthToken()) return;
+  if (activeSyncRole !== 'hr_admin' && activeSyncRole !== 'manager') return;
 
   const [
     companies,
@@ -193,31 +225,51 @@ export async function pushDexieWorkspaceToCloudNow(): Promise<void> {
 
   const sanitizedAttendance = attendanceLogs.map((a) => ({ ...a, selfieDataUrl: null }));
 
-  await pushWorkspaceSnapshotToNeon({
-    companies,
-    branches,
-    employees,
-    candidates,
-    onboardingChecklists,
-    employmentHistories,
-    attendanceLogs: sanitizedAttendance,
-    leaveLedger,
-    leaveRequests,
-    overtimeRequests,
-    kpiReviews,
-    mutationRequests,
-    payrollRuns,
-    payrollItems,
-    offboardingCases,
-    auditLogs: auditLogs.slice(-150),
-  });
+  const res = await pushWorkspaceSnapshotToNeon(
+    {
+      companies,
+      branches,
+      employees,
+      candidates,
+      onboardingChecklists,
+      employmentHistories,
+      attendanceLogs: sanitizedAttendance,
+      leaveLedger,
+      leaveRequests,
+      overtimeRequests,
+      kpiReviews,
+      mutationRequests,
+      payrollRuns,
+      payrollItems,
+      offboardingCases,
+      auditLogs: auditLogs.slice(-150),
+    },
+    lastKnownCloudVersion
+  );
+
+  if (res?.ok && typeof res.version === 'number') {
+    lastKnownCloudVersion = res.version;
+  } else if (res?.conflict) {
+    // Cloud snapshot is newer than our local copy; refresh from cloud instead of overwriting
+    await pullCloudWorkspaceIntoDexie().catch(() => undefined);
+  }
 }
 
 export function scheduleCloudWorkspaceSync(): void {
   if (!isNeonHrisConfigured || !getNeonAuthToken()) return;
+  if (activeSyncRole !== 'hr_admin' && activeSyncRole !== 'manager') return;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
     void pushDexieWorkspaceToCloudNow();
-  }, 450);
+  }, 600);
+}
+
+export async function clearCloudWorkspaceSnapshot(): Promise<void> {
+  if (syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
+  await resetWorkspaceSnapshotInNeon();
+  lastKnownCloudVersion = 0;
 }

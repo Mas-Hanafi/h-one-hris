@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { isNeonHrisConfigured, loginWithNeonApi, setNeonAuthToken } from '../lib/neonClient';
-import { pullCloudWorkspaceIntoDexie } from '../services/cloudSync';
+import { pullCloudWorkspaceIntoDexie, setCloudSyncRole } from '../services/cloudSync';
 import type { HrisRole } from '../types/hris';
 
 export interface ActiveSession {
@@ -54,6 +54,7 @@ function loadStoredSession(): ActiveSession | null {
     const parsed = JSON.parse(raw) as ActiveSession;
     if (!parsed?.employeeId || !parsed?.role) return null;
     if (token) setNeonAuthToken(token);
+    setCloudSyncRole(parsed.role);
     return parsed;
   } catch {
     return null;
@@ -66,9 +67,11 @@ function saveStoredSession(session: ActiveSession | null, token: string | null):
       sessionStorage.removeItem(STORAGE_SESSION_KEY);
       sessionStorage.removeItem(STORAGE_TOKEN_KEY);
       setNeonAuthToken(null);
+      setCloudSyncRole(null);
       return;
     }
     sessionStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
+    setCloudSyncRole(session.role);
     if (token) {
       sessionStorage.setItem(STORAGE_TOKEN_KEY, token);
       setNeonAuthToken(token);
@@ -84,6 +87,7 @@ function saveStoredSession(session: ActiveSession | null, token: string | null):
 interface AuthState {
   session: ActiveSession | null;
   activeBranchFilter: string;
+  cloudSyncing: boolean;
   loginWithPin: (role: HrisRole, pin: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithEmailPin: (email: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
@@ -95,6 +99,7 @@ const initialSession = loadStoredSession();
 export const useAuthStore = create<AuthState>((set) => ({
   session: initialSession,
   activeBranchFilter: initialSession?.role === 'manager' ? initialSession.branchId : 'all',
+  cloudSyncing: false,
 
   loginWithPin: async (role, pin) => {
     const cleanPin = pin.trim();
@@ -114,11 +119,15 @@ export const useAuthStore = create<AuthState>((set) => ({
             authMode: 'server_verified',
           };
           saveStoredSession(nextSession, res.token);
-          await pullCloudWorkspaceIntoDexie().catch(() => undefined);
+          // Enter dashboard immediately without blocking on cloud snapshot download
           set({
             session: nextSession,
             activeBranchFilter: nextSession.role === 'manager' ? nextSession.branchId : 'all',
+            cloudSyncing: true,
           });
+          void pullCloudWorkspaceIntoDexie()
+            .catch(() => undefined)
+            .finally(() => set({ cloudSyncing: false }));
           return { ok: true };
         }
         return { ok: false, error: res.error || 'PIN tidak valid.' };
@@ -140,6 +149,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({
           session: offlineSession,
           activeBranchFilter: role === 'manager' ? fallbackAcc.branchId : 'all',
+          cloudSyncing: false,
         });
         return { ok: true };
       }
@@ -160,6 +170,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({
       session: localSession,
       activeBranchFilter: role === 'manager' ? acc.branchId : 'all',
+      cloudSyncing: false,
     });
     return { ok: true };
   },
@@ -189,11 +200,14 @@ export const useAuthStore = create<AuthState>((set) => ({
           authMode: 'server_verified',
         };
         saveStoredSession(nextSession, res.token);
-        await pullCloudWorkspaceIntoDexie().catch(() => undefined);
         set({
           session: nextSession,
           activeBranchFilter: nextSession.role === 'manager' ? nextSession.branchId : 'all',
+          cloudSyncing: true,
         });
+        void pullCloudWorkspaceIntoDexie()
+          .catch(() => undefined)
+          .finally(() => set({ cloudSyncing: false }));
         return { ok: true };
       }
       return { ok: false, error: res.error || 'Email atau PIN salah.' };
@@ -204,7 +218,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     saveStoredSession(null, null);
-    set({ session: null, activeBranchFilter: 'all' });
+    set({ session: null, activeBranchFilter: 'all', cloudSyncing: false });
   },
 
   setActiveBranchFilter: (branchId) => set({ activeBranchFilter: branchId }),
