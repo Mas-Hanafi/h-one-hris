@@ -579,16 +579,26 @@ export const HrisCorePage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F7E3D0]">
-              {scopedEmployees.map((emp) => (
+              {scopedEmployees.map((emp, idx) => (
                 <tr
                   key={emp.id}
                   onClick={() => handleOpenProfile(emp.id)}
                   className="hover:bg-[#FFE4C7]/45 cursor-pointer transition-colors"
                 >
                   <td className="py-3 pr-3">
-                    <div className="font-extrabold text-[#2B1210]">{emp.fullName}</div>
-                    <div className="text-[10px] font-mono text-[#7C4A3A]">
-                      {emp.employeeCode} • {emp.ptkp} • {emp.employmentType}
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={`/avatars/avatar-${(idx % 4) + 1}.svg`}
+                        alt={emp.fullName}
+                        className="w-8 h-8 rounded-full shrink-0 border border-[#F4D7BC]"
+                        loading="lazy"
+                      />
+                      <div>
+                        <div className="font-extrabold text-[#2B1210]">{emp.fullName}</div>
+                        <div className="text-[10px] font-mono text-[#7C4A3A]">
+                          {emp.employeeCode} • {emp.ptkp} • {emp.employmentType}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="py-3 px-3">
